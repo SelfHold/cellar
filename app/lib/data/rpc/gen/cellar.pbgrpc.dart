@@ -309,6 +309,15 @@ class CellarClient extends $grpc.Client {
     return $createUnaryCall(_$statements, request, options: options);
   }
 
+  /// Complete suggests what can be typed at the cursor: keywords, query
+  /// templates and the objects of the database (its catalog is cached).
+  $grpc.ResponseFuture<$0.CompleteReply> complete(
+    $0.CompleteRequest request, {
+    $grpc.CallOptions? options,
+  }) {
+    return $createUnaryCall(_$complete, request, options: options);
+  }
+
   /// --- Shard ----------------------------------------------------------
   /// EnableSync pairs (if needed) and returns the code to show; the result
   /// comes as a SYNC event.
@@ -485,6 +494,11 @@ class CellarClient extends $grpc.Client {
           '/selfhold.cellar.v1.Cellar/Statements',
           ($0.StatementsRequest value) => value.writeToBuffer(),
           $0.StatementsReply.fromBuffer);
+  static final _$complete =
+      $grpc.ClientMethod<$0.CompleteRequest, $0.CompleteReply>(
+          '/selfhold.cellar.v1.Cellar/Complete',
+          ($0.CompleteRequest value) => value.writeToBuffer(),
+          $0.CompleteReply.fromBuffer);
   static final _$enableSync = $grpc.ClientMethod<$0.Empty, $0.SyncState>(
       '/selfhold.cellar.v1.Cellar/EnableSync',
       ($0.Empty value) => value.writeToBuffer(),
@@ -740,6 +754,13 @@ abstract class CellarServiceBase extends $grpc.Service {
         false,
         ($core.List<$core.int> value) => $0.StatementsRequest.fromBuffer(value),
         ($0.StatementsReply value) => value.writeToBuffer()));
+    $addMethod($grpc.ServiceMethod<$0.CompleteRequest, $0.CompleteReply>(
+        'Complete',
+        complete_Pre,
+        false,
+        false,
+        ($core.List<$core.int> value) => $0.CompleteRequest.fromBuffer(value),
+        ($0.CompleteReply value) => value.writeToBuffer()));
     $addMethod($grpc.ServiceMethod<$0.Empty, $0.SyncState>(
         'EnableSync',
         enableSync_Pre,
@@ -1027,6 +1048,14 @@ abstract class CellarServiceBase extends $grpc.Service {
 
   $async.Future<$0.StatementsReply> statements(
       $grpc.ServiceCall call, $0.StatementsRequest request);
+
+  $async.Future<$0.CompleteReply> complete_Pre($grpc.ServiceCall $call,
+      $async.Future<$0.CompleteRequest> $request) async {
+    return complete($call, await $request);
+  }
+
+  $async.Future<$0.CompleteReply> complete(
+      $grpc.ServiceCall call, $0.CompleteRequest request);
 
   $async.Future<$0.SyncState> enableSync_Pre(
       $grpc.ServiceCall $call, $async.Future<$0.Empty> $request) async {

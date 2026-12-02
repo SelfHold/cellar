@@ -57,6 +57,7 @@ const (
 	Cellar_Execute_FullMethodName            = "/selfhold.cellar.v1.Cellar/Execute"
 	Cellar_Cancel_FullMethodName             = "/selfhold.cellar.v1.Cellar/Cancel"
 	Cellar_Statements_FullMethodName         = "/selfhold.cellar.v1.Cellar/Statements"
+	Cellar_Complete_FullMethodName           = "/selfhold.cellar.v1.Cellar/Complete"
 	Cellar_EnableSync_FullMethodName         = "/selfhold.cellar.v1.Cellar/EnableSync"
 	Cellar_DisableSync_FullMethodName        = "/selfhold.cellar.v1.Cellar/DisableSync"
 	Cellar_SyncNow_FullMethodName            = "/selfhold.cellar.v1.Cellar/SyncNow"
@@ -142,6 +143,9 @@ type CellarClient interface {
 	// Statements splits a console's text into statements (UTF-16 offsets),
 	// for highlighting the one at the cursor.
 	Statements(ctx context.Context, in *StatementsRequest, opts ...grpc.CallOption) (*StatementsReply, error)
+	// Complete suggests what can be typed at the cursor: keywords, query
+	// templates and the objects of the database (its catalog is cached).
+	Complete(ctx context.Context, in *CompleteRequest, opts ...grpc.CallOption) (*CompleteReply, error)
 	// --- Shard ----------------------------------------------------------
 	// EnableSync pairs (if needed) and returns the code to show; the result
 	// comes as a SYNC event.
@@ -518,6 +522,16 @@ func (c *cellarClient) Statements(ctx context.Context, in *StatementsRequest, op
 	return out, nil
 }
 
+func (c *cellarClient) Complete(ctx context.Context, in *CompleteRequest, opts ...grpc.CallOption) (*CompleteReply, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(CompleteReply)
+	err := c.cc.Invoke(ctx, Cellar_Complete_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 func (c *cellarClient) EnableSync(ctx context.Context, in *Empty, opts ...grpc.CallOption) (*SyncState, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(SyncState)
@@ -637,6 +651,9 @@ type CellarServer interface {
 	// Statements splits a console's text into statements (UTF-16 offsets),
 	// for highlighting the one at the cursor.
 	Statements(context.Context, *StatementsRequest) (*StatementsReply, error)
+	// Complete suggests what can be typed at the cursor: keywords, query
+	// templates and the objects of the database (its catalog is cached).
+	Complete(context.Context, *CompleteRequest) (*CompleteReply, error)
 	// --- Shard ----------------------------------------------------------
 	// EnableSync pairs (if needed) and returns the code to show; the result
 	// comes as a SYNC event.
@@ -754,6 +771,9 @@ func (UnimplementedCellarServer) Cancel(context.Context, *ConsoleRef) (*Empty, e
 }
 func (UnimplementedCellarServer) Statements(context.Context, *StatementsRequest) (*StatementsReply, error) {
 	return nil, status.Error(codes.Unimplemented, "method Statements not implemented")
+}
+func (UnimplementedCellarServer) Complete(context.Context, *CompleteRequest) (*CompleteReply, error) {
+	return nil, status.Error(codes.Unimplemented, "method Complete not implemented")
 }
 func (UnimplementedCellarServer) EnableSync(context.Context, *Empty) (*SyncState, error) {
 	return nil, status.Error(codes.Unimplemented, "method EnableSync not implemented")
@@ -1361,6 +1381,24 @@ func _Cellar_Statements_Handler(srv interface{}, ctx context.Context, dec func(i
 	return interceptor(ctx, in, info, handler)
 }
 
+func _Cellar_Complete_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(CompleteRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(CellarServer).Complete(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Cellar_Complete_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(CellarServer).Complete(ctx, req.(*CompleteRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 func _Cellar_EnableSync_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(Empty)
 	if err := dec(in); err != nil {
@@ -1559,6 +1597,10 @@ var Cellar_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "Statements",
 			Handler:    _Cellar_Statements_Handler,
+		},
+		{
+			MethodName: "Complete",
+			Handler:    _Cellar_Complete_Handler,
 		},
 		{
 			MethodName: "EnableSync",

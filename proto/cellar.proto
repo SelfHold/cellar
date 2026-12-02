@@ -92,6 +92,9 @@ service Cellar {
   // Statements splits a console's text into statements (UTF-16 offsets),
   // for highlighting the one at the cursor.
   rpc Statements(StatementsRequest) returns (StatementsReply);
+  // Complete suggests what can be typed at the cursor: keywords, query
+  // templates and the objects of the database (its catalog is cached).
+  rpc Complete(CompleteRequest) returns (CompleteReply);
 
   // --- Shard ----------------------------------------------------------
   // EnableSync pairs (if needed) and returns the code to show; the result
@@ -746,6 +749,46 @@ message StatementRange {
 
 message StatementsReply {
   repeated StatementRange statements = 1;
+}
+
+message CompleteRequest {
+  string connection_id = 1;
+  string database = 2;
+  string schema = 3; // looked up before public; "" = public
+  string sql = 4;
+  int32 cursor = 5; // UTF-16 offset into sql
+  // Asked for (Ctrl+Space): suggest even with nothing typed yet.
+  bool explicit = 6;
+}
+
+message Completion {
+  enum Kind {
+    KIND_UNSPECIFIED = 0;
+    KEYWORD = 1;
+    TEMPLATE = 2; // a piece of a query
+    SCHEMA = 3;
+    TABLE = 4;
+    VIEW = 5;
+    SEQUENCE = 6;
+    COLUMN = 7;
+    ALIAS = 8; // a table alias or CTE of the statement
+    FUNCTION = 9;
+    TYPE = 10;
+    DATABASE = 11;
+  }
+  Kind kind = 1;
+  string label = 2;
+  string detail = 3; // a column's type, a function's arguments, a schema
+  string insert = 4; // quoted when it has to be
+  // The caret goes this many UTF-16 units before the end of `insert`.
+  int32 caret_back = 5;
+}
+
+message CompleteReply {
+  // The range of sql an item's `insert` replaces (UTF-16 offsets).
+  int32 start = 1;
+  int32 end = 2;
+  repeated Completion items = 3; // best first
 }
 
 message ExecuteReply {

@@ -819,6 +819,9 @@ func (s *Syncer) refreshServers(ctx context.Context, c Client) (bool, error) {
 			s.mu.Lock()
 			s.cache.Servers = slices.DeleteFunc(s.cache.Servers, func(c cachedServer) bool { return gone[c.ID] || got[c.ID] != nil })
 			for _, x := range got {
+				if !IsSSH(x) {
+					continue // dropped from the cache above: it may have been SSH before
+				}
 				v := ServerFromPB(x)
 				s.cache.Servers = append(s.cache.Servers, cachedServer{Server: v, Rev: v.Revision})
 			}
@@ -835,6 +838,9 @@ func (s *Syncer) refreshServers(ctx context.Context, c Client) (bool, error) {
 			return false, err
 		}
 		for _, x := range r.Servers {
+			if !IsSSH(x) {
+				continue
+			}
 			v := ServerFromPB(x)
 			all = append(all, cachedServer{Server: v, Rev: v.Revision})
 		}
@@ -854,6 +860,20 @@ func (s *Syncer) refreshServers(ctx context.Context, c Client) (bool, error) {
 }
 
 // --- conversions -------------------------------------------------------------
+
+// IsSSH reports whether Cellar can reach a shared server: the list also
+// has servers of other protocols (Postern's RDP desktops). Those are left
+// out of the cache, so Cellar never shows or writes them. An older Shard
+// drops Server.protocol; Postern then marks them in extra as well.
+func IsSSH(p *pb.Server) bool {
+	if p.Protocol != pb.Server_SSH {
+		return false
+	}
+	if v, ok := p.Extra["postern.protocol"]; ok && string(v) != "ssh" {
+		return false
+	}
+	return true
+}
 
 // ServerToPB converts for PutServer. A local key ("local:...") is not
 // shared: the entry says SSH_KEY with no key id (the device knows which).

@@ -6336,6 +6336,309 @@ class StatementsReply extends $pb.GeneratedMessage {
   $pb.PbList<StatementRange> get statements => $_getList(0);
 }
 
+class CompleteRequest extends $pb.GeneratedMessage {
+  factory CompleteRequest({
+    $core.String? connectionId,
+    $core.String? database,
+    $core.String? schema,
+    $core.String? sql,
+    $core.int? cursor,
+    $core.bool? explicit,
+  }) {
+    final result = CompleteRequest._();
+    if (connectionId != null) result.connectionId = connectionId;
+    if (database != null) result.database = database;
+    if (schema != null) result.schema = schema;
+    if (sql != null) result.sql = sql;
+    if (cursor != null) result.cursor = cursor;
+    if (explicit != null) result.explicit = explicit;
+    return result;
+  }
+
+  CompleteRequest._();
+
+  factory CompleteRequest.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      CompleteRequest()..mergeFromBuffer(data, registry);
+  factory CompleteRequest.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      CompleteRequest()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'CompleteRequest',
+      package:
+          const $pb.PackageName(_omitMessageNames ? '' : 'selfhold.cellar.v1'),
+      createEmptyInstance: CompleteRequest.$_createMessage)
+    ..aOS(1, _omitFieldNames ? '' : 'connectionId')
+    ..aOS(2, _omitFieldNames ? '' : 'database')
+    ..aOS(3, _omitFieldNames ? '' : 'schema')
+    ..aOS(4, _omitFieldNames ? '' : 'sql')
+    ..aI(5, _omitFieldNames ? '' : 'cursor')
+    ..aOB(6, _omitFieldNames ? '' : 'explicit')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  CompleteRequest clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  CompleteRequest copyWith(void Function(CompleteRequest) updates) =>
+      super.copyWith((message) => updates(message as CompleteRequest))
+          as CompleteRequest;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core.Deprecated('Use CompleteRequest() / CompleteRequest.new instead')
+  static CompleteRequest create() => CompleteRequest._();
+  static $pb.GeneratedMessage $_createMessage() => CompleteRequest._();
+  @$core.override
+  CompleteRequest createEmptyInstance() => CompleteRequest._();
+  @$core.pragma('dart2js:noInline')
+  static CompleteRequest getDefault() =>
+      _defaultInstance ??= $pb.GeneratedMessage.$_defaultFor<CompleteRequest>(
+          CompleteRequest.$_createMessage);
+  static CompleteRequest? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $core.String get connectionId => $_getSZ(0);
+  @$pb.TagNumber(1)
+  set connectionId($core.String value) => $_setString(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasConnectionId() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearConnectionId() => $_clearField(1);
+
+  @$pb.TagNumber(2)
+  $core.String get database => $_getSZ(1);
+  @$pb.TagNumber(2)
+  set database($core.String value) => $_setString(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasDatabase() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearDatabase() => $_clearField(2);
+
+  @$pb.TagNumber(3)
+  $core.String get schema => $_getSZ(2);
+  @$pb.TagNumber(3)
+  set schema($core.String value) => $_setString(2, value);
+  @$pb.TagNumber(3)
+  $core.bool hasSchema() => $_has(2);
+  @$pb.TagNumber(3)
+  void clearSchema() => $_clearField(3);
+
+  @$pb.TagNumber(4)
+  $core.String get sql => $_getSZ(3);
+  @$pb.TagNumber(4)
+  set sql($core.String value) => $_setString(3, value);
+  @$pb.TagNumber(4)
+  $core.bool hasSql() => $_has(3);
+  @$pb.TagNumber(4)
+  void clearSql() => $_clearField(4);
+
+  @$pb.TagNumber(5)
+  $core.int get cursor => $_getIZ(4);
+  @$pb.TagNumber(5)
+  set cursor($core.int value) => $_setSignedInt32(4, value);
+  @$pb.TagNumber(5)
+  $core.bool hasCursor() => $_has(4);
+  @$pb.TagNumber(5)
+  void clearCursor() => $_clearField(5);
+
+  /// Asked for (Ctrl+Space): suggest even with nothing typed yet.
+  @$pb.TagNumber(6)
+  $core.bool get explicit => $_getBF(5);
+  @$pb.TagNumber(6)
+  set explicit($core.bool value) => $_setBool(5, value);
+  @$pb.TagNumber(6)
+  $core.bool hasExplicit() => $_has(5);
+  @$pb.TagNumber(6)
+  void clearExplicit() => $_clearField(6);
+}
+
+class Completion extends $pb.GeneratedMessage {
+  factory Completion({
+    Completion_Kind? kind,
+    $core.String? label,
+    $core.String? detail,
+    $core.String? insert,
+    $core.int? caretBack,
+  }) {
+    final result = Completion._();
+    if (kind != null) result.kind = kind;
+    if (label != null) result.label = label;
+    if (detail != null) result.detail = detail;
+    if (insert != null) result.insert = insert;
+    if (caretBack != null) result.caretBack = caretBack;
+    return result;
+  }
+
+  Completion._();
+
+  factory Completion.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      Completion()..mergeFromBuffer(data, registry);
+  factory Completion.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      Completion()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'Completion',
+      package:
+          const $pb.PackageName(_omitMessageNames ? '' : 'selfhold.cellar.v1'),
+      createEmptyInstance: Completion.$_createMessage)
+    ..aE<Completion_Kind>(1, _omitFieldNames ? '' : 'kind',
+        enumValues: Completion_Kind.values)
+    ..aOS(2, _omitFieldNames ? '' : 'label')
+    ..aOS(3, _omitFieldNames ? '' : 'detail')
+    ..aOS(4, _omitFieldNames ? '' : 'insert')
+    ..aI(5, _omitFieldNames ? '' : 'caretBack')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  Completion clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  Completion copyWith(void Function(Completion) updates) =>
+      super.copyWith((message) => updates(message as Completion)) as Completion;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core.Deprecated('Use Completion() / Completion.new instead')
+  static Completion create() => Completion._();
+  static $pb.GeneratedMessage $_createMessage() => Completion._();
+  @$core.override
+  Completion createEmptyInstance() => Completion._();
+  @$core.pragma('dart2js:noInline')
+  static Completion getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<Completion>(Completion.$_createMessage);
+  static Completion? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  Completion_Kind get kind => $_getN(0);
+  @$pb.TagNumber(1)
+  set kind(Completion_Kind value) => $_setField(1, value);
+  @$pb.TagNumber(1)
+  $core.bool hasKind() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearKind() => $_clearField(1);
+
+  @$pb.TagNumber(2)
+  $core.String get label => $_getSZ(1);
+  @$pb.TagNumber(2)
+  set label($core.String value) => $_setString(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasLabel() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearLabel() => $_clearField(2);
+
+  @$pb.TagNumber(3)
+  $core.String get detail => $_getSZ(2);
+  @$pb.TagNumber(3)
+  set detail($core.String value) => $_setString(2, value);
+  @$pb.TagNumber(3)
+  $core.bool hasDetail() => $_has(2);
+  @$pb.TagNumber(3)
+  void clearDetail() => $_clearField(3);
+
+  @$pb.TagNumber(4)
+  $core.String get insert => $_getSZ(3);
+  @$pb.TagNumber(4)
+  set insert($core.String value) => $_setString(3, value);
+  @$pb.TagNumber(4)
+  $core.bool hasInsert() => $_has(3);
+  @$pb.TagNumber(4)
+  void clearInsert() => $_clearField(4);
+
+  /// The caret goes this many UTF-16 units before the end of `insert`.
+  @$pb.TagNumber(5)
+  $core.int get caretBack => $_getIZ(4);
+  @$pb.TagNumber(5)
+  set caretBack($core.int value) => $_setSignedInt32(4, value);
+  @$pb.TagNumber(5)
+  $core.bool hasCaretBack() => $_has(4);
+  @$pb.TagNumber(5)
+  void clearCaretBack() => $_clearField(5);
+}
+
+class CompleteReply extends $pb.GeneratedMessage {
+  factory CompleteReply({
+    $core.int? start,
+    $core.int? end,
+    $core.Iterable<Completion>? items,
+  }) {
+    final result = CompleteReply._();
+    if (start != null) result.start = start;
+    if (end != null) result.end = end;
+    if (items != null) result.items.addAll(items);
+    return result;
+  }
+
+  CompleteReply._();
+
+  factory CompleteReply.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      CompleteReply()..mergeFromBuffer(data, registry);
+  factory CompleteReply.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      CompleteReply()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'CompleteReply',
+      package:
+          const $pb.PackageName(_omitMessageNames ? '' : 'selfhold.cellar.v1'),
+      createEmptyInstance: CompleteReply.$_createMessage)
+    ..aI(1, _omitFieldNames ? '' : 'start')
+    ..aI(2, _omitFieldNames ? '' : 'end')
+    ..pPM<Completion>(3, _omitFieldNames ? '' : 'items',
+        subBuilder: Completion.$_createMessage)
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  CompleteReply clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  CompleteReply copyWith(void Function(CompleteReply) updates) =>
+      super.copyWith((message) => updates(message as CompleteReply))
+          as CompleteReply;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core.Deprecated('Use CompleteReply() / CompleteReply.new instead')
+  static CompleteReply create() => CompleteReply._();
+  static $pb.GeneratedMessage $_createMessage() => CompleteReply._();
+  @$core.override
+  CompleteReply createEmptyInstance() => CompleteReply._();
+  @$core.pragma('dart2js:noInline')
+  static CompleteReply getDefault() =>
+      _defaultInstance ??= $pb.GeneratedMessage.$_defaultFor<CompleteReply>(
+          CompleteReply.$_createMessage);
+  static CompleteReply? _defaultInstance;
+
+  /// The range of sql an item's `insert` replaces (UTF-16 offsets).
+  @$pb.TagNumber(1)
+  $core.int get start => $_getIZ(0);
+  @$pb.TagNumber(1)
+  set start($core.int value) => $_setSignedInt32(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasStart() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearStart() => $_clearField(1);
+
+  @$pb.TagNumber(2)
+  $core.int get end => $_getIZ(1);
+  @$pb.TagNumber(2)
+  set end($core.int value) => $_setSignedInt32(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasEnd() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearEnd() => $_clearField(2);
+
+  @$pb.TagNumber(3)
+  $pb.PbList<Completion> get items => $_getList(2);
+}
+
 class ExecuteReply extends $pb.GeneratedMessage {
   factory ExecuteReply({
     $core.Iterable<ResultSet>? results,

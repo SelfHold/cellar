@@ -227,3 +227,63 @@ func cells(r *pb.Row) string {
 	}
 	return strings.Join(s, "|")
 }
+
+func TestComplete(t *testing.T) {
+	c := pgConn(t)
+	m, _, _ := throughSSH(t, c)
+	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
+	defer cancel()
+	con, err := m.OpenConsole(ctx, c.ID, c.Database)
+	if err != nil {
+		t.Fatal(err)
+	}
+	run := func(sql string) {
+		t.Helper()
+		r, err := con.Execute(ctx, sql, true, 0, 0)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if last := r.Results[len(r.Results)-1]; last.Error != "" {
+			t.Fatal(last.Error)
+		}
+	}
+	run(`DROP SCHEMA IF EXISTS compl CASCADE; CREATE SCHEMA compl;
+CREATE TYPE compl.mood AS ENUM ('a');
+CREATE TABLE compl.parents (id int PRIMARY KEY, "Title" text);
+CREATE TABLE compl.kids (id int, parent_id int REFERENCES compl.parents(id));
+CREATE FUNCTION compl.kid_count(p int) RETURNS bigint LANGUAGE sql AS 'SELECT 1::bigint';`)
+	defer run(`DROP SCHEMA compl CASCADE`)
+	has := func(sql, insert string) bool {
+		r := m.Complete(ctx, &pb.CompleteRequest{ConnectionId: c.ID, Database: c.Database, Schema: "compl", Sql: sql, Cursor: int32(len(sql)), Explicit: true})
+		for _, i := range r.Items {
+			if i.Insert == insert {
+				return true
+			}
+		}
+		return false
+	}
+	for _, x := range [][2]string{
+		{"select * from par", "parents"},
+		{"select * from parents where ti", `"Title"`},
+		{"select * from parents p join kids k on ", "k.parent_id = p.id"},
+		{"select kid", "kid_count()"},
+		{"select cou", "count()"},
+		{"select now", "now()"},
+		{"select 1::mo", "mood"},
+		{"select 1::int", "integer"},
+		{"select * from pg_cla", "pg_class"},
+		{"drop database templ", "template1"},
+	} {
+		if !has(x[0], x[1]) {
+			t.Errorf("%s: no %s", x[0], x[1])
+		}
+	}
+	// A new table shows up after the statement that made it.
+	run(`CREATE TABLE compl.latecomer (id int)`)
+	for i := 0; !has("select * from late", "latecomer"); i++ {
+		if i > 50 {
+			t.Fatal("the new table is not suggested")
+		}
+		time.Sleep(100 * time.Millisecond)
+	}
+}

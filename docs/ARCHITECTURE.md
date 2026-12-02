@@ -68,6 +68,10 @@ The code relies on these properties; changes that break them will not be merged.
 - **Consoles** pin one session. `Execute` runs the statement at the cursor (UTF-16 offsets,
   the editor's units) or all statements, stopping at the first error. `pg.Split` knows
   strings, `E''`, quoted identifiers, dollar quotes and nested comments.
+- **Completion** (`Complete`) is worked out in the core from the unfinished text and a cached
+  catalog (per database, read through the pool, never on a console's session). It only reads
+  metadata, never fails because the database is slow or gone (keywords are suggested without
+  it), and is asked again after DDL; the editor only draws the list.
 - **DDL** is worked out in the core (`PlanChange`) against the object as it is in the
   database now, never from what the app last saw; the preview masks passwords and
   `ApplyChange` runs the same plan, in one transaction unless a statement cannot run in one

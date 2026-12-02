@@ -770,6 +770,7 @@ func (s *Service) PlanChange(ctx context.Context, r *pb.Change) (*pb.ChangePlan,
 
 func (s *Service) ApplyChange(ctx context.Context, r *pb.Change) (*pb.ChangeReply, error) {
 	done, err := s.PG.Apply(ctx, r)
+	s.PG.ForgetCatalog(r.ConnectionId)
 	if err != nil {
 		if errors.Is(err, pg.ErrNoChange) {
 			return nil, status.Error(codes.FailedPrecondition, err.Error())
@@ -834,6 +835,10 @@ func (s *Service) Statements(_ context.Context, r *pb.StatementsRequest) (*pb.St
 		out.Statements = append(out.Statements, &pb.StatementRange{Start: int32(st.Start16), End: int32(st.End16)})
 	}
 	return out, nil
+}
+
+func (s *Service) Complete(ctx context.Context, r *pb.CompleteRequest) (*pb.CompleteReply, error) {
+	return s.PG.Complete(ctx, r), nil
 }
 
 // --- Shard -----------------------------------------------------------------

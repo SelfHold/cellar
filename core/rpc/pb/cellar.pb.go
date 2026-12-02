@@ -683,6 +683,82 @@ func (RowEdit_Op) EnumDescriptor() ([]byte, []int) {
 	return file_cellar_proto_rawDescGZIP(), []int{52, 0}
 }
 
+type Completion_Kind int32
+
+const (
+	Completion_KIND_UNSPECIFIED Completion_Kind = 0
+	Completion_KEYWORD          Completion_Kind = 1
+	Completion_TEMPLATE         Completion_Kind = 2 // a piece of a query
+	Completion_SCHEMA           Completion_Kind = 3
+	Completion_TABLE            Completion_Kind = 4
+	Completion_VIEW             Completion_Kind = 5
+	Completion_SEQUENCE         Completion_Kind = 6
+	Completion_COLUMN           Completion_Kind = 7
+	Completion_ALIAS            Completion_Kind = 8 // a table alias or CTE of the statement
+	Completion_FUNCTION         Completion_Kind = 9
+	Completion_TYPE             Completion_Kind = 10
+	Completion_DATABASE         Completion_Kind = 11
+)
+
+// Enum value maps for Completion_Kind.
+var (
+	Completion_Kind_name = map[int32]string{
+		0:  "KIND_UNSPECIFIED",
+		1:  "KEYWORD",
+		2:  "TEMPLATE",
+		3:  "SCHEMA",
+		4:  "TABLE",
+		5:  "VIEW",
+		6:  "SEQUENCE",
+		7:  "COLUMN",
+		8:  "ALIAS",
+		9:  "FUNCTION",
+		10: "TYPE",
+		11: "DATABASE",
+	}
+	Completion_Kind_value = map[string]int32{
+		"KIND_UNSPECIFIED": 0,
+		"KEYWORD":          1,
+		"TEMPLATE":         2,
+		"SCHEMA":           3,
+		"TABLE":            4,
+		"VIEW":             5,
+		"SEQUENCE":         6,
+		"COLUMN":           7,
+		"ALIAS":            8,
+		"FUNCTION":         9,
+		"TYPE":             10,
+		"DATABASE":         11,
+	}
+)
+
+func (x Completion_Kind) Enum() *Completion_Kind {
+	p := new(Completion_Kind)
+	*p = x
+	return p
+}
+
+func (x Completion_Kind) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (Completion_Kind) Descriptor() protoreflect.EnumDescriptor {
+	return file_cellar_proto_enumTypes[12].Descriptor()
+}
+
+func (Completion_Kind) Type() protoreflect.EnumType {
+	return &file_cellar_proto_enumTypes[12]
+}
+
+func (x Completion_Kind) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use Completion_Kind.Descriptor instead.
+func (Completion_Kind) EnumDescriptor() ([]byte, []int) {
+	return file_cellar_proto_rawDescGZIP(), []int{62, 0}
+}
+
 type Empty struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	unknownFields protoimpl.UnknownFields
@@ -5447,6 +5523,229 @@ func (x *StatementsReply) GetStatements() []*StatementRange {
 	return nil
 }
 
+type CompleteRequest struct {
+	state        protoimpl.MessageState `protogen:"open.v1"`
+	ConnectionId string                 `protobuf:"bytes,1,opt,name=connection_id,json=connectionId,proto3" json:"connection_id,omitempty"`
+	Database     string                 `protobuf:"bytes,2,opt,name=database,proto3" json:"database,omitempty"`
+	Schema       string                 `protobuf:"bytes,3,opt,name=schema,proto3" json:"schema,omitempty"` // looked up before public; "" = public
+	Sql          string                 `protobuf:"bytes,4,opt,name=sql,proto3" json:"sql,omitempty"`
+	Cursor       int32                  `protobuf:"varint,5,opt,name=cursor,proto3" json:"cursor,omitempty"` // UTF-16 offset into sql
+	// Asked for (Ctrl+Space): suggest even with nothing typed yet.
+	Explicit      bool `protobuf:"varint,6,opt,name=explicit,proto3" json:"explicit,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CompleteRequest) Reset() {
+	*x = CompleteRequest{}
+	mi := &file_cellar_proto_msgTypes[61]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CompleteRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CompleteRequest) ProtoMessage() {}
+
+func (x *CompleteRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_cellar_proto_msgTypes[61]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CompleteRequest.ProtoReflect.Descriptor instead.
+func (*CompleteRequest) Descriptor() ([]byte, []int) {
+	return file_cellar_proto_rawDescGZIP(), []int{61}
+}
+
+func (x *CompleteRequest) GetConnectionId() string {
+	if x != nil {
+		return x.ConnectionId
+	}
+	return ""
+}
+
+func (x *CompleteRequest) GetDatabase() string {
+	if x != nil {
+		return x.Database
+	}
+	return ""
+}
+
+func (x *CompleteRequest) GetSchema() string {
+	if x != nil {
+		return x.Schema
+	}
+	return ""
+}
+
+func (x *CompleteRequest) GetSql() string {
+	if x != nil {
+		return x.Sql
+	}
+	return ""
+}
+
+func (x *CompleteRequest) GetCursor() int32 {
+	if x != nil {
+		return x.Cursor
+	}
+	return 0
+}
+
+func (x *CompleteRequest) GetExplicit() bool {
+	if x != nil {
+		return x.Explicit
+	}
+	return false
+}
+
+type Completion struct {
+	state  protoimpl.MessageState `protogen:"open.v1"`
+	Kind   Completion_Kind        `protobuf:"varint,1,opt,name=kind,proto3,enum=selfhold.cellar.v1.Completion_Kind" json:"kind,omitempty"`
+	Label  string                 `protobuf:"bytes,2,opt,name=label,proto3" json:"label,omitempty"`
+	Detail string                 `protobuf:"bytes,3,opt,name=detail,proto3" json:"detail,omitempty"` // a column's type, a function's arguments, a schema
+	Insert string                 `protobuf:"bytes,4,opt,name=insert,proto3" json:"insert,omitempty"` // quoted when it has to be
+	// The caret goes this many UTF-16 units before the end of `insert`.
+	CaretBack     int32 `protobuf:"varint,5,opt,name=caret_back,json=caretBack,proto3" json:"caret_back,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *Completion) Reset() {
+	*x = Completion{}
+	mi := &file_cellar_proto_msgTypes[62]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *Completion) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*Completion) ProtoMessage() {}
+
+func (x *Completion) ProtoReflect() protoreflect.Message {
+	mi := &file_cellar_proto_msgTypes[62]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use Completion.ProtoReflect.Descriptor instead.
+func (*Completion) Descriptor() ([]byte, []int) {
+	return file_cellar_proto_rawDescGZIP(), []int{62}
+}
+
+func (x *Completion) GetKind() Completion_Kind {
+	if x != nil {
+		return x.Kind
+	}
+	return Completion_KIND_UNSPECIFIED
+}
+
+func (x *Completion) GetLabel() string {
+	if x != nil {
+		return x.Label
+	}
+	return ""
+}
+
+func (x *Completion) GetDetail() string {
+	if x != nil {
+		return x.Detail
+	}
+	return ""
+}
+
+func (x *Completion) GetInsert() string {
+	if x != nil {
+		return x.Insert
+	}
+	return ""
+}
+
+func (x *Completion) GetCaretBack() int32 {
+	if x != nil {
+		return x.CaretBack
+	}
+	return 0
+}
+
+type CompleteReply struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The range of sql an item's `insert` replaces (UTF-16 offsets).
+	Start         int32         `protobuf:"varint,1,opt,name=start,proto3" json:"start,omitempty"`
+	End           int32         `protobuf:"varint,2,opt,name=end,proto3" json:"end,omitempty"`
+	Items         []*Completion `protobuf:"bytes,3,rep,name=items,proto3" json:"items,omitempty"` // best first
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CompleteReply) Reset() {
+	*x = CompleteReply{}
+	mi := &file_cellar_proto_msgTypes[63]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CompleteReply) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CompleteReply) ProtoMessage() {}
+
+func (x *CompleteReply) ProtoReflect() protoreflect.Message {
+	mi := &file_cellar_proto_msgTypes[63]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CompleteReply.ProtoReflect.Descriptor instead.
+func (*CompleteReply) Descriptor() ([]byte, []int) {
+	return file_cellar_proto_rawDescGZIP(), []int{63}
+}
+
+func (x *CompleteReply) GetStart() int32 {
+	if x != nil {
+		return x.Start
+	}
+	return 0
+}
+
+func (x *CompleteReply) GetEnd() int32 {
+	if x != nil {
+		return x.End
+	}
+	return 0
+}
+
+func (x *CompleteReply) GetItems() []*Completion {
+	if x != nil {
+		return x.Items
+	}
+	return nil
+}
+
 type ExecuteReply struct {
 	state   protoimpl.MessageState `protogen:"open.v1"`
 	Results []*ResultSet           `protobuf:"bytes,1,rep,name=results,proto3" json:"results,omitempty"`
@@ -5460,7 +5759,7 @@ type ExecuteReply struct {
 
 func (x *ExecuteReply) Reset() {
 	*x = ExecuteReply{}
-	mi := &file_cellar_proto_msgTypes[61]
+	mi := &file_cellar_proto_msgTypes[64]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5472,7 +5771,7 @@ func (x *ExecuteReply) String() string {
 func (*ExecuteReply) ProtoMessage() {}
 
 func (x *ExecuteReply) ProtoReflect() protoreflect.Message {
-	mi := &file_cellar_proto_msgTypes[61]
+	mi := &file_cellar_proto_msgTypes[64]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5485,7 +5784,7 @@ func (x *ExecuteReply) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ExecuteReply.ProtoReflect.Descriptor instead.
 func (*ExecuteReply) Descriptor() ([]byte, []int) {
-	return file_cellar_proto_rawDescGZIP(), []int{61}
+	return file_cellar_proto_rawDescGZIP(), []int{64}
 }
 
 func (x *ExecuteReply) GetResults() []*ResultSet {
@@ -6027,7 +6326,42 @@ const file_cellar_proto_rawDesc = "" +
 	"\x0fStatementsReply\x12B\n" +
 	"\n" +
 	"statements\x18\x01 \x03(\v2\".selfhold.cellar.v1.StatementRangeR\n" +
-	"statements\"\x85\x01\n" +
+	"statements\"\xb0\x01\n" +
+	"\x0fCompleteRequest\x12#\n" +
+	"\rconnection_id\x18\x01 \x01(\tR\fconnectionId\x12\x1a\n" +
+	"\bdatabase\x18\x02 \x01(\tR\bdatabase\x12\x16\n" +
+	"\x06schema\x18\x03 \x01(\tR\x06schema\x12\x10\n" +
+	"\x03sql\x18\x04 \x01(\tR\x03sql\x12\x16\n" +
+	"\x06cursor\x18\x05 \x01(\x05R\x06cursor\x12\x1a\n" +
+	"\bexplicit\x18\x06 \x01(\bR\bexplicit\"\xd0\x02\n" +
+	"\n" +
+	"Completion\x127\n" +
+	"\x04kind\x18\x01 \x01(\x0e2#.selfhold.cellar.v1.Completion.KindR\x04kind\x12\x14\n" +
+	"\x05label\x18\x02 \x01(\tR\x05label\x12\x16\n" +
+	"\x06detail\x18\x03 \x01(\tR\x06detail\x12\x16\n" +
+	"\x06insert\x18\x04 \x01(\tR\x06insert\x12\x1d\n" +
+	"\n" +
+	"caret_back\x18\x05 \x01(\x05R\tcaretBack\"\xa3\x01\n" +
+	"\x04Kind\x12\x14\n" +
+	"\x10KIND_UNSPECIFIED\x10\x00\x12\v\n" +
+	"\aKEYWORD\x10\x01\x12\f\n" +
+	"\bTEMPLATE\x10\x02\x12\n" +
+	"\n" +
+	"\x06SCHEMA\x10\x03\x12\t\n" +
+	"\x05TABLE\x10\x04\x12\b\n" +
+	"\x04VIEW\x10\x05\x12\f\n" +
+	"\bSEQUENCE\x10\x06\x12\n" +
+	"\n" +
+	"\x06COLUMN\x10\a\x12\t\n" +
+	"\x05ALIAS\x10\b\x12\f\n" +
+	"\bFUNCTION\x10\t\x12\b\n" +
+	"\x04TYPE\x10\n" +
+	"\x12\f\n" +
+	"\bDATABASE\x10\v\"m\n" +
+	"\rCompleteReply\x12\x14\n" +
+	"\x05start\x18\x01 \x01(\x05R\x05start\x12\x10\n" +
+	"\x03end\x18\x02 \x01(\x05R\x03end\x124\n" +
+	"\x05items\x18\x03 \x03(\v2\x1e.selfhold.cellar.v1.CompletionR\x05items\"\x85\x01\n" +
 	"\fExecuteReply\x127\n" +
 	"\aresults\x18\x01 \x03(\v2\x1d.selfhold.cellar.v1.ResultSetR\aresults\x12\x1b\n" +
 	"\ttx_status\x18\x02 \x01(\tR\btxStatus\x12\x1f\n" +
@@ -6037,7 +6371,7 @@ const file_cellar_proto_rawDesc = "" +
 	"\x16TOOL_PLACE_UNSPECIFIED\x10\x00\x12\t\n" +
 	"\x05LOCAL\x10\x01\x12\n" +
 	"\n" +
-	"\x06REMOTE\x10\x022\xe4\x15\n" +
+	"\x06REMOTE\x10\x022\xb8\x16\n" +
 	"\x06Cellar\x12@\n" +
 	"\bGetState\x12\x19.selfhold.cellar.v1.Empty\x1a\x19.selfhold.cellar.v1.State\x12@\n" +
 	"\x06Events\x12\x19.selfhold.cellar.v1.Empty\x1a\x19.selfhold.cellar.v1.Event0\x01\x12H\n" +
@@ -6075,7 +6409,8 @@ const file_cellar_proto_rawDesc = "" +
 	"\aExecute\x12\".selfhold.cellar.v1.ExecuteRequest\x1a .selfhold.cellar.v1.ExecuteReply\x12C\n" +
 	"\x06Cancel\x12\x1e.selfhold.cellar.v1.ConsoleRef\x1a\x19.selfhold.cellar.v1.Empty\x12X\n" +
 	"\n" +
-	"Statements\x12%.selfhold.cellar.v1.StatementsRequest\x1a#.selfhold.cellar.v1.StatementsReply\x12F\n" +
+	"Statements\x12%.selfhold.cellar.v1.StatementsRequest\x1a#.selfhold.cellar.v1.StatementsReply\x12R\n" +
+	"\bComplete\x12#.selfhold.cellar.v1.CompleteRequest\x1a!.selfhold.cellar.v1.CompleteReply\x12F\n" +
 	"\n" +
 	"EnableSync\x12\x19.selfhold.cellar.v1.Empty\x1a\x1d.selfhold.cellar.v1.SyncState\x12G\n" +
 	"\vDisableSync\x12\x19.selfhold.cellar.v1.Empty\x1a\x1d.selfhold.cellar.v1.SyncState\x12C\n" +
@@ -6094,8 +6429,8 @@ func file_cellar_proto_rawDescGZIP() []byte {
 	return file_cellar_proto_rawDescData
 }
 
-var file_cellar_proto_enumTypes = make([]protoimpl.EnumInfo, 12)
-var file_cellar_proto_msgTypes = make([]protoimpl.MessageInfo, 62)
+var file_cellar_proto_enumTypes = make([]protoimpl.EnumInfo, 13)
+var file_cellar_proto_msgTypes = make([]protoimpl.MessageInfo, 65)
 var file_cellar_proto_goTypes = []any{
 	(ToolPlace)(0),              // 0: selfhold.cellar.v1.ToolPlace
 	(SyncState_Phase)(0),        // 1: selfhold.cellar.v1.SyncState.Phase
@@ -6109,199 +6444,207 @@ var file_cellar_proto_goTypes = []any{
 	(Change_Op)(0),              // 9: selfhold.cellar.v1.Change.Op
 	(DumpRequest_Format)(0),     // 10: selfhold.cellar.v1.DumpRequest.Format
 	(RowEdit_Op)(0),             // 11: selfhold.cellar.v1.RowEdit.Op
-	(*Empty)(nil),               // 12: selfhold.cellar.v1.Empty
-	(*Ref)(nil),                 // 13: selfhold.cellar.v1.Ref
-	(*State)(nil),               // 14: selfhold.cellar.v1.State
-	(*SyncState)(nil),           // 15: selfhold.cellar.v1.SyncState
-	(*Event)(nil),               // 16: selfhold.cellar.v1.Event
-	(*Server)(nil),              // 17: selfhold.cellar.v1.Server
-	(*ServerList)(nil),          // 18: selfhold.cellar.v1.ServerList
-	(*ConnectRequest)(nil),      // 19: selfhold.cellar.v1.ConnectRequest
-	(*HostKey)(nil),             // 20: selfhold.cellar.v1.HostKey
-	(*ConnectReply)(nil),        // 21: selfhold.cellar.v1.ConnectReply
-	(*TrustRequest)(nil),        // 22: selfhold.cellar.v1.TrustRequest
-	(*DiscoveredService)(nil),   // 23: selfhold.cellar.v1.DiscoveredService
-	(*DiscoverReply)(nil),       // 24: selfhold.cellar.v1.DiscoverReply
-	(*Key)(nil),                 // 25: selfhold.cellar.v1.Key
-	(*KeyList)(nil),             // 26: selfhold.cellar.v1.KeyList
-	(*LocalKey)(nil),            // 27: selfhold.cellar.v1.LocalKey
-	(*Connection)(nil),          // 28: selfhold.cellar.v1.Connection
-	(*ConnectionList)(nil),      // 29: selfhold.cellar.v1.ConnectionList
-	(*TestReply)(nil),           // 30: selfhold.cellar.v1.TestReply
-	(*Database)(nil),            // 31: selfhold.cellar.v1.Database
-	(*DatabaseList)(nil),        // 32: selfhold.cellar.v1.DatabaseList
-	(*DbRef)(nil),               // 33: selfhold.cellar.v1.DbRef
-	(*Schema)(nil),              // 34: selfhold.cellar.v1.Schema
-	(*SchemaList)(nil),          // 35: selfhold.cellar.v1.SchemaList
-	(*SchemaRef)(nil),           // 36: selfhold.cellar.v1.SchemaRef
-	(*DbObject)(nil),            // 37: selfhold.cellar.v1.DbObject
-	(*ObjectList)(nil),          // 38: selfhold.cellar.v1.ObjectList
-	(*ObjectRef)(nil),           // 39: selfhold.cellar.v1.ObjectRef
-	(*Column)(nil),              // 40: selfhold.cellar.v1.Column
-	(*Index)(nil),               // 41: selfhold.cellar.v1.Index
-	(*Constraint)(nil),          // 42: selfhold.cellar.v1.Constraint
-	(*Trigger)(nil),             // 43: selfhold.cellar.v1.Trigger
-	(*ObjectInfo)(nil),          // 44: selfhold.cellar.v1.ObjectInfo
-	(*Role)(nil),                // 45: selfhold.cellar.v1.Role
-	(*RoleList)(nil),            // 46: selfhold.cellar.v1.RoleList
-	(*ColumnSpec)(nil),          // 47: selfhold.cellar.v1.ColumnSpec
-	(*TableSpec)(nil),           // 48: selfhold.cellar.v1.TableSpec
-	(*Change)(nil),              // 49: selfhold.cellar.v1.Change
-	(*ChangePlan)(nil),          // 50: selfhold.cellar.v1.ChangePlan
-	(*ChangeReply)(nil),         // 51: selfhold.cellar.v1.ChangeReply
-	(*DumpTool)(nil),            // 52: selfhold.cellar.v1.DumpTool
-	(*DumpToolsReply)(nil),      // 53: selfhold.cellar.v1.DumpToolsReply
-	(*DumpRequest)(nil),         // 54: selfhold.cellar.v1.DumpRequest
-	(*RestoreRequest)(nil),      // 55: selfhold.cellar.v1.RestoreRequest
-	(*DumpProgress)(nil),        // 56: selfhold.cellar.v1.DumpProgress
-	(*ResultColumn)(nil),        // 57: selfhold.cellar.v1.ResultColumn
-	(*Cell)(nil),                // 58: selfhold.cellar.v1.Cell
-	(*Row)(nil),                 // 59: selfhold.cellar.v1.Row
-	(*ResultSet)(nil),           // 60: selfhold.cellar.v1.ResultSet
-	(*Sort)(nil),                // 61: selfhold.cellar.v1.Sort
-	(*ReadTableRequest)(nil),    // 62: selfhold.cellar.v1.ReadTableRequest
-	(*EditValue)(nil),           // 63: selfhold.cellar.v1.EditValue
-	(*RowEdit)(nil),             // 64: selfhold.cellar.v1.RowEdit
-	(*EditRequest)(nil),         // 65: selfhold.cellar.v1.EditRequest
-	(*EditReply)(nil),           // 66: selfhold.cellar.v1.EditReply
-	(*Console)(nil),             // 67: selfhold.cellar.v1.Console
-	(*ConsoleRef)(nil),          // 68: selfhold.cellar.v1.ConsoleRef
-	(*ExecuteRequest)(nil),      // 69: selfhold.cellar.v1.ExecuteRequest
-	(*StatementsRequest)(nil),   // 70: selfhold.cellar.v1.StatementsRequest
-	(*StatementRange)(nil),      // 71: selfhold.cellar.v1.StatementRange
-	(*StatementsReply)(nil),     // 72: selfhold.cellar.v1.StatementsReply
-	(*ExecuteReply)(nil),        // 73: selfhold.cellar.v1.ExecuteReply
+	(Completion_Kind)(0),        // 12: selfhold.cellar.v1.Completion.Kind
+	(*Empty)(nil),               // 13: selfhold.cellar.v1.Empty
+	(*Ref)(nil),                 // 14: selfhold.cellar.v1.Ref
+	(*State)(nil),               // 15: selfhold.cellar.v1.State
+	(*SyncState)(nil),           // 16: selfhold.cellar.v1.SyncState
+	(*Event)(nil),               // 17: selfhold.cellar.v1.Event
+	(*Server)(nil),              // 18: selfhold.cellar.v1.Server
+	(*ServerList)(nil),          // 19: selfhold.cellar.v1.ServerList
+	(*ConnectRequest)(nil),      // 20: selfhold.cellar.v1.ConnectRequest
+	(*HostKey)(nil),             // 21: selfhold.cellar.v1.HostKey
+	(*ConnectReply)(nil),        // 22: selfhold.cellar.v1.ConnectReply
+	(*TrustRequest)(nil),        // 23: selfhold.cellar.v1.TrustRequest
+	(*DiscoveredService)(nil),   // 24: selfhold.cellar.v1.DiscoveredService
+	(*DiscoverReply)(nil),       // 25: selfhold.cellar.v1.DiscoverReply
+	(*Key)(nil),                 // 26: selfhold.cellar.v1.Key
+	(*KeyList)(nil),             // 27: selfhold.cellar.v1.KeyList
+	(*LocalKey)(nil),            // 28: selfhold.cellar.v1.LocalKey
+	(*Connection)(nil),          // 29: selfhold.cellar.v1.Connection
+	(*ConnectionList)(nil),      // 30: selfhold.cellar.v1.ConnectionList
+	(*TestReply)(nil),           // 31: selfhold.cellar.v1.TestReply
+	(*Database)(nil),            // 32: selfhold.cellar.v1.Database
+	(*DatabaseList)(nil),        // 33: selfhold.cellar.v1.DatabaseList
+	(*DbRef)(nil),               // 34: selfhold.cellar.v1.DbRef
+	(*Schema)(nil),              // 35: selfhold.cellar.v1.Schema
+	(*SchemaList)(nil),          // 36: selfhold.cellar.v1.SchemaList
+	(*SchemaRef)(nil),           // 37: selfhold.cellar.v1.SchemaRef
+	(*DbObject)(nil),            // 38: selfhold.cellar.v1.DbObject
+	(*ObjectList)(nil),          // 39: selfhold.cellar.v1.ObjectList
+	(*ObjectRef)(nil),           // 40: selfhold.cellar.v1.ObjectRef
+	(*Column)(nil),              // 41: selfhold.cellar.v1.Column
+	(*Index)(nil),               // 42: selfhold.cellar.v1.Index
+	(*Constraint)(nil),          // 43: selfhold.cellar.v1.Constraint
+	(*Trigger)(nil),             // 44: selfhold.cellar.v1.Trigger
+	(*ObjectInfo)(nil),          // 45: selfhold.cellar.v1.ObjectInfo
+	(*Role)(nil),                // 46: selfhold.cellar.v1.Role
+	(*RoleList)(nil),            // 47: selfhold.cellar.v1.RoleList
+	(*ColumnSpec)(nil),          // 48: selfhold.cellar.v1.ColumnSpec
+	(*TableSpec)(nil),           // 49: selfhold.cellar.v1.TableSpec
+	(*Change)(nil),              // 50: selfhold.cellar.v1.Change
+	(*ChangePlan)(nil),          // 51: selfhold.cellar.v1.ChangePlan
+	(*ChangeReply)(nil),         // 52: selfhold.cellar.v1.ChangeReply
+	(*DumpTool)(nil),            // 53: selfhold.cellar.v1.DumpTool
+	(*DumpToolsReply)(nil),      // 54: selfhold.cellar.v1.DumpToolsReply
+	(*DumpRequest)(nil),         // 55: selfhold.cellar.v1.DumpRequest
+	(*RestoreRequest)(nil),      // 56: selfhold.cellar.v1.RestoreRequest
+	(*DumpProgress)(nil),        // 57: selfhold.cellar.v1.DumpProgress
+	(*ResultColumn)(nil),        // 58: selfhold.cellar.v1.ResultColumn
+	(*Cell)(nil),                // 59: selfhold.cellar.v1.Cell
+	(*Row)(nil),                 // 60: selfhold.cellar.v1.Row
+	(*ResultSet)(nil),           // 61: selfhold.cellar.v1.ResultSet
+	(*Sort)(nil),                // 62: selfhold.cellar.v1.Sort
+	(*ReadTableRequest)(nil),    // 63: selfhold.cellar.v1.ReadTableRequest
+	(*EditValue)(nil),           // 64: selfhold.cellar.v1.EditValue
+	(*RowEdit)(nil),             // 65: selfhold.cellar.v1.RowEdit
+	(*EditRequest)(nil),         // 66: selfhold.cellar.v1.EditRequest
+	(*EditReply)(nil),           // 67: selfhold.cellar.v1.EditReply
+	(*Console)(nil),             // 68: selfhold.cellar.v1.Console
+	(*ConsoleRef)(nil),          // 69: selfhold.cellar.v1.ConsoleRef
+	(*ExecuteRequest)(nil),      // 70: selfhold.cellar.v1.ExecuteRequest
+	(*StatementsRequest)(nil),   // 71: selfhold.cellar.v1.StatementsRequest
+	(*StatementRange)(nil),      // 72: selfhold.cellar.v1.StatementRange
+	(*StatementsReply)(nil),     // 73: selfhold.cellar.v1.StatementsReply
+	(*CompleteRequest)(nil),     // 74: selfhold.cellar.v1.CompleteRequest
+	(*Completion)(nil),          // 75: selfhold.cellar.v1.Completion
+	(*CompleteReply)(nil),       // 76: selfhold.cellar.v1.CompleteReply
+	(*ExecuteReply)(nil),        // 77: selfhold.cellar.v1.ExecuteReply
 }
 var file_cellar_proto_depIdxs = []int32{
-	15, // 0: selfhold.cellar.v1.State.sync:type_name -> selfhold.cellar.v1.SyncState
+	16, // 0: selfhold.cellar.v1.State.sync:type_name -> selfhold.cellar.v1.SyncState
 	1,  // 1: selfhold.cellar.v1.SyncState.phase:type_name -> selfhold.cellar.v1.SyncState.Phase
 	2,  // 2: selfhold.cellar.v1.Event.kind:type_name -> selfhold.cellar.v1.Event.Kind
 	3,  // 3: selfhold.cellar.v1.Server.auth:type_name -> selfhold.cellar.v1.Server.Auth
-	17, // 4: selfhold.cellar.v1.ServerList.servers:type_name -> selfhold.cellar.v1.Server
+	18, // 4: selfhold.cellar.v1.ServerList.servers:type_name -> selfhold.cellar.v1.Server
 	4,  // 5: selfhold.cellar.v1.HostKey.status:type_name -> selfhold.cellar.v1.HostKey.Status
-	20, // 6: selfhold.cellar.v1.ConnectReply.host_key:type_name -> selfhold.cellar.v1.HostKey
+	21, // 6: selfhold.cellar.v1.ConnectReply.host_key:type_name -> selfhold.cellar.v1.HostKey
 	5,  // 7: selfhold.cellar.v1.DiscoveredService.kind:type_name -> selfhold.cellar.v1.DiscoveredService.Kind
-	23, // 8: selfhold.cellar.v1.DiscoverReply.services:type_name -> selfhold.cellar.v1.DiscoveredService
-	25, // 9: selfhold.cellar.v1.KeyList.keys:type_name -> selfhold.cellar.v1.Key
+	24, // 8: selfhold.cellar.v1.DiscoverReply.services:type_name -> selfhold.cellar.v1.DiscoveredService
+	26, // 9: selfhold.cellar.v1.KeyList.keys:type_name -> selfhold.cellar.v1.Key
 	6,  // 10: selfhold.cellar.v1.Connection.kind:type_name -> selfhold.cellar.v1.Connection.Kind
 	7,  // 11: selfhold.cellar.v1.Connection.ssl_mode:type_name -> selfhold.cellar.v1.Connection.SslMode
-	28, // 12: selfhold.cellar.v1.ConnectionList.connections:type_name -> selfhold.cellar.v1.Connection
-	31, // 13: selfhold.cellar.v1.DatabaseList.databases:type_name -> selfhold.cellar.v1.Database
-	34, // 14: selfhold.cellar.v1.SchemaList.schemas:type_name -> selfhold.cellar.v1.Schema
+	29, // 12: selfhold.cellar.v1.ConnectionList.connections:type_name -> selfhold.cellar.v1.Connection
+	32, // 13: selfhold.cellar.v1.DatabaseList.databases:type_name -> selfhold.cellar.v1.Database
+	35, // 14: selfhold.cellar.v1.SchemaList.schemas:type_name -> selfhold.cellar.v1.Schema
 	8,  // 15: selfhold.cellar.v1.DbObject.kind:type_name -> selfhold.cellar.v1.DbObject.Kind
-	37, // 16: selfhold.cellar.v1.ObjectList.objects:type_name -> selfhold.cellar.v1.DbObject
+	38, // 16: selfhold.cellar.v1.ObjectList.objects:type_name -> selfhold.cellar.v1.DbObject
 	8,  // 17: selfhold.cellar.v1.ObjectRef.kind:type_name -> selfhold.cellar.v1.DbObject.Kind
-	37, // 18: selfhold.cellar.v1.ObjectInfo.object:type_name -> selfhold.cellar.v1.DbObject
-	40, // 19: selfhold.cellar.v1.ObjectInfo.columns:type_name -> selfhold.cellar.v1.Column
-	41, // 20: selfhold.cellar.v1.ObjectInfo.indexes:type_name -> selfhold.cellar.v1.Index
-	42, // 21: selfhold.cellar.v1.ObjectInfo.constraints:type_name -> selfhold.cellar.v1.Constraint
-	43, // 22: selfhold.cellar.v1.ObjectInfo.triggers:type_name -> selfhold.cellar.v1.Trigger
-	45, // 23: selfhold.cellar.v1.RoleList.roles:type_name -> selfhold.cellar.v1.Role
-	47, // 24: selfhold.cellar.v1.TableSpec.columns:type_name -> selfhold.cellar.v1.ColumnSpec
-	42, // 25: selfhold.cellar.v1.TableSpec.constraints:type_name -> selfhold.cellar.v1.Constraint
-	41, // 26: selfhold.cellar.v1.TableSpec.indexes:type_name -> selfhold.cellar.v1.Index
+	38, // 18: selfhold.cellar.v1.ObjectInfo.object:type_name -> selfhold.cellar.v1.DbObject
+	41, // 19: selfhold.cellar.v1.ObjectInfo.columns:type_name -> selfhold.cellar.v1.Column
+	42, // 20: selfhold.cellar.v1.ObjectInfo.indexes:type_name -> selfhold.cellar.v1.Index
+	43, // 21: selfhold.cellar.v1.ObjectInfo.constraints:type_name -> selfhold.cellar.v1.Constraint
+	44, // 22: selfhold.cellar.v1.ObjectInfo.triggers:type_name -> selfhold.cellar.v1.Trigger
+	46, // 23: selfhold.cellar.v1.RoleList.roles:type_name -> selfhold.cellar.v1.Role
+	48, // 24: selfhold.cellar.v1.TableSpec.columns:type_name -> selfhold.cellar.v1.ColumnSpec
+	43, // 25: selfhold.cellar.v1.TableSpec.constraints:type_name -> selfhold.cellar.v1.Constraint
+	42, // 26: selfhold.cellar.v1.TableSpec.indexes:type_name -> selfhold.cellar.v1.Index
 	9,  // 27: selfhold.cellar.v1.Change.op:type_name -> selfhold.cellar.v1.Change.Op
-	45, // 28: selfhold.cellar.v1.Change.role:type_name -> selfhold.cellar.v1.Role
-	31, // 29: selfhold.cellar.v1.Change.db:type_name -> selfhold.cellar.v1.Database
-	34, // 30: selfhold.cellar.v1.Change.schema:type_name -> selfhold.cellar.v1.Schema
-	48, // 31: selfhold.cellar.v1.Change.table:type_name -> selfhold.cellar.v1.TableSpec
-	39, // 32: selfhold.cellar.v1.Change.target:type_name -> selfhold.cellar.v1.ObjectRef
+	46, // 28: selfhold.cellar.v1.Change.role:type_name -> selfhold.cellar.v1.Role
+	32, // 29: selfhold.cellar.v1.Change.db:type_name -> selfhold.cellar.v1.Database
+	35, // 30: selfhold.cellar.v1.Change.schema:type_name -> selfhold.cellar.v1.Schema
+	49, // 31: selfhold.cellar.v1.Change.table:type_name -> selfhold.cellar.v1.TableSpec
+	40, // 32: selfhold.cellar.v1.Change.target:type_name -> selfhold.cellar.v1.ObjectRef
 	0,  // 33: selfhold.cellar.v1.DumpTool.place:type_name -> selfhold.cellar.v1.ToolPlace
-	52, // 34: selfhold.cellar.v1.DumpToolsReply.tools:type_name -> selfhold.cellar.v1.DumpTool
+	53, // 34: selfhold.cellar.v1.DumpToolsReply.tools:type_name -> selfhold.cellar.v1.DumpTool
 	10, // 35: selfhold.cellar.v1.DumpRequest.format:type_name -> selfhold.cellar.v1.DumpRequest.Format
-	39, // 36: selfhold.cellar.v1.DumpRequest.tables:type_name -> selfhold.cellar.v1.ObjectRef
+	40, // 36: selfhold.cellar.v1.DumpRequest.tables:type_name -> selfhold.cellar.v1.ObjectRef
 	0,  // 37: selfhold.cellar.v1.DumpRequest.place:type_name -> selfhold.cellar.v1.ToolPlace
 	0,  // 38: selfhold.cellar.v1.RestoreRequest.place:type_name -> selfhold.cellar.v1.ToolPlace
-	58, // 39: selfhold.cellar.v1.Row.cells:type_name -> selfhold.cellar.v1.Cell
-	57, // 40: selfhold.cellar.v1.ResultSet.columns:type_name -> selfhold.cellar.v1.ResultColumn
-	59, // 41: selfhold.cellar.v1.ResultSet.rows:type_name -> selfhold.cellar.v1.Row
-	61, // 42: selfhold.cellar.v1.ReadTableRequest.sort:type_name -> selfhold.cellar.v1.Sort
-	58, // 43: selfhold.cellar.v1.EditValue.value:type_name -> selfhold.cellar.v1.Cell
+	59, // 39: selfhold.cellar.v1.Row.cells:type_name -> selfhold.cellar.v1.Cell
+	58, // 40: selfhold.cellar.v1.ResultSet.columns:type_name -> selfhold.cellar.v1.ResultColumn
+	60, // 41: selfhold.cellar.v1.ResultSet.rows:type_name -> selfhold.cellar.v1.Row
+	62, // 42: selfhold.cellar.v1.ReadTableRequest.sort:type_name -> selfhold.cellar.v1.Sort
+	59, // 43: selfhold.cellar.v1.EditValue.value:type_name -> selfhold.cellar.v1.Cell
 	11, // 44: selfhold.cellar.v1.RowEdit.op:type_name -> selfhold.cellar.v1.RowEdit.Op
-	63, // 45: selfhold.cellar.v1.RowEdit.key:type_name -> selfhold.cellar.v1.EditValue
-	63, // 46: selfhold.cellar.v1.RowEdit.values:type_name -> selfhold.cellar.v1.EditValue
-	64, // 47: selfhold.cellar.v1.EditRequest.edits:type_name -> selfhold.cellar.v1.RowEdit
-	71, // 48: selfhold.cellar.v1.StatementsReply.statements:type_name -> selfhold.cellar.v1.StatementRange
-	60, // 49: selfhold.cellar.v1.ExecuteReply.results:type_name -> selfhold.cellar.v1.ResultSet
-	12, // 50: selfhold.cellar.v1.Cellar.GetState:input_type -> selfhold.cellar.v1.Empty
-	12, // 51: selfhold.cellar.v1.Cellar.Events:input_type -> selfhold.cellar.v1.Empty
-	12, // 52: selfhold.cellar.v1.Cellar.ListServers:input_type -> selfhold.cellar.v1.Empty
-	17, // 53: selfhold.cellar.v1.Cellar.SaveServer:input_type -> selfhold.cellar.v1.Server
-	13, // 54: selfhold.cellar.v1.Cellar.DeleteServer:input_type -> selfhold.cellar.v1.Ref
-	19, // 55: selfhold.cellar.v1.Cellar.ConnectServer:input_type -> selfhold.cellar.v1.ConnectRequest
-	22, // 56: selfhold.cellar.v1.Cellar.TrustHostKey:input_type -> selfhold.cellar.v1.TrustRequest
-	13, // 57: selfhold.cellar.v1.Cellar.DisconnectServer:input_type -> selfhold.cellar.v1.Ref
-	13, // 58: selfhold.cellar.v1.Cellar.Discover:input_type -> selfhold.cellar.v1.Ref
-	12, // 59: selfhold.cellar.v1.Cellar.ListKeys:input_type -> selfhold.cellar.v1.Empty
-	27, // 60: selfhold.cellar.v1.Cellar.SaveLocalKey:input_type -> selfhold.cellar.v1.LocalKey
-	13, // 61: selfhold.cellar.v1.Cellar.DeleteLocalKey:input_type -> selfhold.cellar.v1.Ref
-	12, // 62: selfhold.cellar.v1.Cellar.ListConnections:input_type -> selfhold.cellar.v1.Empty
-	28, // 63: selfhold.cellar.v1.Cellar.SaveConnection:input_type -> selfhold.cellar.v1.Connection
-	13, // 64: selfhold.cellar.v1.Cellar.DeleteConnection:input_type -> selfhold.cellar.v1.Ref
-	28, // 65: selfhold.cellar.v1.Cellar.TestConnection:input_type -> selfhold.cellar.v1.Connection
-	13, // 66: selfhold.cellar.v1.Cellar.ListDatabases:input_type -> selfhold.cellar.v1.Ref
-	33, // 67: selfhold.cellar.v1.Cellar.ListSchemas:input_type -> selfhold.cellar.v1.DbRef
-	36, // 68: selfhold.cellar.v1.Cellar.ListObjects:input_type -> selfhold.cellar.v1.SchemaRef
-	39, // 69: selfhold.cellar.v1.Cellar.DescribeObject:input_type -> selfhold.cellar.v1.ObjectRef
-	13, // 70: selfhold.cellar.v1.Cellar.ListRoles:input_type -> selfhold.cellar.v1.Ref
-	49, // 71: selfhold.cellar.v1.Cellar.PlanChange:input_type -> selfhold.cellar.v1.Change
-	49, // 72: selfhold.cellar.v1.Cellar.ApplyChange:input_type -> selfhold.cellar.v1.Change
-	13, // 73: selfhold.cellar.v1.Cellar.DumpTools:input_type -> selfhold.cellar.v1.Ref
-	54, // 74: selfhold.cellar.v1.Cellar.Dump:input_type -> selfhold.cellar.v1.DumpRequest
-	55, // 75: selfhold.cellar.v1.Cellar.Restore:input_type -> selfhold.cellar.v1.RestoreRequest
-	62, // 76: selfhold.cellar.v1.Cellar.ReadTable:input_type -> selfhold.cellar.v1.ReadTableRequest
-	65, // 77: selfhold.cellar.v1.Cellar.ApplyEdits:input_type -> selfhold.cellar.v1.EditRequest
-	33, // 78: selfhold.cellar.v1.Cellar.OpenConsole:input_type -> selfhold.cellar.v1.DbRef
-	68, // 79: selfhold.cellar.v1.Cellar.CloseConsole:input_type -> selfhold.cellar.v1.ConsoleRef
-	69, // 80: selfhold.cellar.v1.Cellar.Execute:input_type -> selfhold.cellar.v1.ExecuteRequest
-	68, // 81: selfhold.cellar.v1.Cellar.Cancel:input_type -> selfhold.cellar.v1.ConsoleRef
-	70, // 82: selfhold.cellar.v1.Cellar.Statements:input_type -> selfhold.cellar.v1.StatementsRequest
-	12, // 83: selfhold.cellar.v1.Cellar.EnableSync:input_type -> selfhold.cellar.v1.Empty
-	12, // 84: selfhold.cellar.v1.Cellar.DisableSync:input_type -> selfhold.cellar.v1.Empty
-	12, // 85: selfhold.cellar.v1.Cellar.SyncNow:input_type -> selfhold.cellar.v1.Empty
-	12, // 86: selfhold.cellar.v1.Cellar.MoveServersToShard:input_type -> selfhold.cellar.v1.Empty
-	14, // 87: selfhold.cellar.v1.Cellar.GetState:output_type -> selfhold.cellar.v1.State
-	16, // 88: selfhold.cellar.v1.Cellar.Events:output_type -> selfhold.cellar.v1.Event
-	18, // 89: selfhold.cellar.v1.Cellar.ListServers:output_type -> selfhold.cellar.v1.ServerList
-	17, // 90: selfhold.cellar.v1.Cellar.SaveServer:output_type -> selfhold.cellar.v1.Server
-	12, // 91: selfhold.cellar.v1.Cellar.DeleteServer:output_type -> selfhold.cellar.v1.Empty
-	21, // 92: selfhold.cellar.v1.Cellar.ConnectServer:output_type -> selfhold.cellar.v1.ConnectReply
-	17, // 93: selfhold.cellar.v1.Cellar.TrustHostKey:output_type -> selfhold.cellar.v1.Server
-	12, // 94: selfhold.cellar.v1.Cellar.DisconnectServer:output_type -> selfhold.cellar.v1.Empty
-	24, // 95: selfhold.cellar.v1.Cellar.Discover:output_type -> selfhold.cellar.v1.DiscoverReply
-	26, // 96: selfhold.cellar.v1.Cellar.ListKeys:output_type -> selfhold.cellar.v1.KeyList
-	25, // 97: selfhold.cellar.v1.Cellar.SaveLocalKey:output_type -> selfhold.cellar.v1.Key
-	12, // 98: selfhold.cellar.v1.Cellar.DeleteLocalKey:output_type -> selfhold.cellar.v1.Empty
-	29, // 99: selfhold.cellar.v1.Cellar.ListConnections:output_type -> selfhold.cellar.v1.ConnectionList
-	28, // 100: selfhold.cellar.v1.Cellar.SaveConnection:output_type -> selfhold.cellar.v1.Connection
-	12, // 101: selfhold.cellar.v1.Cellar.DeleteConnection:output_type -> selfhold.cellar.v1.Empty
-	30, // 102: selfhold.cellar.v1.Cellar.TestConnection:output_type -> selfhold.cellar.v1.TestReply
-	32, // 103: selfhold.cellar.v1.Cellar.ListDatabases:output_type -> selfhold.cellar.v1.DatabaseList
-	35, // 104: selfhold.cellar.v1.Cellar.ListSchemas:output_type -> selfhold.cellar.v1.SchemaList
-	38, // 105: selfhold.cellar.v1.Cellar.ListObjects:output_type -> selfhold.cellar.v1.ObjectList
-	44, // 106: selfhold.cellar.v1.Cellar.DescribeObject:output_type -> selfhold.cellar.v1.ObjectInfo
-	46, // 107: selfhold.cellar.v1.Cellar.ListRoles:output_type -> selfhold.cellar.v1.RoleList
-	50, // 108: selfhold.cellar.v1.Cellar.PlanChange:output_type -> selfhold.cellar.v1.ChangePlan
-	51, // 109: selfhold.cellar.v1.Cellar.ApplyChange:output_type -> selfhold.cellar.v1.ChangeReply
-	53, // 110: selfhold.cellar.v1.Cellar.DumpTools:output_type -> selfhold.cellar.v1.DumpToolsReply
-	56, // 111: selfhold.cellar.v1.Cellar.Dump:output_type -> selfhold.cellar.v1.DumpProgress
-	56, // 112: selfhold.cellar.v1.Cellar.Restore:output_type -> selfhold.cellar.v1.DumpProgress
-	60, // 113: selfhold.cellar.v1.Cellar.ReadTable:output_type -> selfhold.cellar.v1.ResultSet
-	66, // 114: selfhold.cellar.v1.Cellar.ApplyEdits:output_type -> selfhold.cellar.v1.EditReply
-	67, // 115: selfhold.cellar.v1.Cellar.OpenConsole:output_type -> selfhold.cellar.v1.Console
-	12, // 116: selfhold.cellar.v1.Cellar.CloseConsole:output_type -> selfhold.cellar.v1.Empty
-	73, // 117: selfhold.cellar.v1.Cellar.Execute:output_type -> selfhold.cellar.v1.ExecuteReply
-	12, // 118: selfhold.cellar.v1.Cellar.Cancel:output_type -> selfhold.cellar.v1.Empty
-	72, // 119: selfhold.cellar.v1.Cellar.Statements:output_type -> selfhold.cellar.v1.StatementsReply
-	15, // 120: selfhold.cellar.v1.Cellar.EnableSync:output_type -> selfhold.cellar.v1.SyncState
-	15, // 121: selfhold.cellar.v1.Cellar.DisableSync:output_type -> selfhold.cellar.v1.SyncState
-	15, // 122: selfhold.cellar.v1.Cellar.SyncNow:output_type -> selfhold.cellar.v1.SyncState
-	15, // 123: selfhold.cellar.v1.Cellar.MoveServersToShard:output_type -> selfhold.cellar.v1.SyncState
-	87, // [87:124] is the sub-list for method output_type
-	50, // [50:87] is the sub-list for method input_type
-	50, // [50:50] is the sub-list for extension type_name
-	50, // [50:50] is the sub-list for extension extendee
-	0,  // [0:50] is the sub-list for field type_name
+	64, // 45: selfhold.cellar.v1.RowEdit.key:type_name -> selfhold.cellar.v1.EditValue
+	64, // 46: selfhold.cellar.v1.RowEdit.values:type_name -> selfhold.cellar.v1.EditValue
+	65, // 47: selfhold.cellar.v1.EditRequest.edits:type_name -> selfhold.cellar.v1.RowEdit
+	72, // 48: selfhold.cellar.v1.StatementsReply.statements:type_name -> selfhold.cellar.v1.StatementRange
+	12, // 49: selfhold.cellar.v1.Completion.kind:type_name -> selfhold.cellar.v1.Completion.Kind
+	75, // 50: selfhold.cellar.v1.CompleteReply.items:type_name -> selfhold.cellar.v1.Completion
+	61, // 51: selfhold.cellar.v1.ExecuteReply.results:type_name -> selfhold.cellar.v1.ResultSet
+	13, // 52: selfhold.cellar.v1.Cellar.GetState:input_type -> selfhold.cellar.v1.Empty
+	13, // 53: selfhold.cellar.v1.Cellar.Events:input_type -> selfhold.cellar.v1.Empty
+	13, // 54: selfhold.cellar.v1.Cellar.ListServers:input_type -> selfhold.cellar.v1.Empty
+	18, // 55: selfhold.cellar.v1.Cellar.SaveServer:input_type -> selfhold.cellar.v1.Server
+	14, // 56: selfhold.cellar.v1.Cellar.DeleteServer:input_type -> selfhold.cellar.v1.Ref
+	20, // 57: selfhold.cellar.v1.Cellar.ConnectServer:input_type -> selfhold.cellar.v1.ConnectRequest
+	23, // 58: selfhold.cellar.v1.Cellar.TrustHostKey:input_type -> selfhold.cellar.v1.TrustRequest
+	14, // 59: selfhold.cellar.v1.Cellar.DisconnectServer:input_type -> selfhold.cellar.v1.Ref
+	14, // 60: selfhold.cellar.v1.Cellar.Discover:input_type -> selfhold.cellar.v1.Ref
+	13, // 61: selfhold.cellar.v1.Cellar.ListKeys:input_type -> selfhold.cellar.v1.Empty
+	28, // 62: selfhold.cellar.v1.Cellar.SaveLocalKey:input_type -> selfhold.cellar.v1.LocalKey
+	14, // 63: selfhold.cellar.v1.Cellar.DeleteLocalKey:input_type -> selfhold.cellar.v1.Ref
+	13, // 64: selfhold.cellar.v1.Cellar.ListConnections:input_type -> selfhold.cellar.v1.Empty
+	29, // 65: selfhold.cellar.v1.Cellar.SaveConnection:input_type -> selfhold.cellar.v1.Connection
+	14, // 66: selfhold.cellar.v1.Cellar.DeleteConnection:input_type -> selfhold.cellar.v1.Ref
+	29, // 67: selfhold.cellar.v1.Cellar.TestConnection:input_type -> selfhold.cellar.v1.Connection
+	14, // 68: selfhold.cellar.v1.Cellar.ListDatabases:input_type -> selfhold.cellar.v1.Ref
+	34, // 69: selfhold.cellar.v1.Cellar.ListSchemas:input_type -> selfhold.cellar.v1.DbRef
+	37, // 70: selfhold.cellar.v1.Cellar.ListObjects:input_type -> selfhold.cellar.v1.SchemaRef
+	40, // 71: selfhold.cellar.v1.Cellar.DescribeObject:input_type -> selfhold.cellar.v1.ObjectRef
+	14, // 72: selfhold.cellar.v1.Cellar.ListRoles:input_type -> selfhold.cellar.v1.Ref
+	50, // 73: selfhold.cellar.v1.Cellar.PlanChange:input_type -> selfhold.cellar.v1.Change
+	50, // 74: selfhold.cellar.v1.Cellar.ApplyChange:input_type -> selfhold.cellar.v1.Change
+	14, // 75: selfhold.cellar.v1.Cellar.DumpTools:input_type -> selfhold.cellar.v1.Ref
+	55, // 76: selfhold.cellar.v1.Cellar.Dump:input_type -> selfhold.cellar.v1.DumpRequest
+	56, // 77: selfhold.cellar.v1.Cellar.Restore:input_type -> selfhold.cellar.v1.RestoreRequest
+	63, // 78: selfhold.cellar.v1.Cellar.ReadTable:input_type -> selfhold.cellar.v1.ReadTableRequest
+	66, // 79: selfhold.cellar.v1.Cellar.ApplyEdits:input_type -> selfhold.cellar.v1.EditRequest
+	34, // 80: selfhold.cellar.v1.Cellar.OpenConsole:input_type -> selfhold.cellar.v1.DbRef
+	69, // 81: selfhold.cellar.v1.Cellar.CloseConsole:input_type -> selfhold.cellar.v1.ConsoleRef
+	70, // 82: selfhold.cellar.v1.Cellar.Execute:input_type -> selfhold.cellar.v1.ExecuteRequest
+	69, // 83: selfhold.cellar.v1.Cellar.Cancel:input_type -> selfhold.cellar.v1.ConsoleRef
+	71, // 84: selfhold.cellar.v1.Cellar.Statements:input_type -> selfhold.cellar.v1.StatementsRequest
+	74, // 85: selfhold.cellar.v1.Cellar.Complete:input_type -> selfhold.cellar.v1.CompleteRequest
+	13, // 86: selfhold.cellar.v1.Cellar.EnableSync:input_type -> selfhold.cellar.v1.Empty
+	13, // 87: selfhold.cellar.v1.Cellar.DisableSync:input_type -> selfhold.cellar.v1.Empty
+	13, // 88: selfhold.cellar.v1.Cellar.SyncNow:input_type -> selfhold.cellar.v1.Empty
+	13, // 89: selfhold.cellar.v1.Cellar.MoveServersToShard:input_type -> selfhold.cellar.v1.Empty
+	15, // 90: selfhold.cellar.v1.Cellar.GetState:output_type -> selfhold.cellar.v1.State
+	17, // 91: selfhold.cellar.v1.Cellar.Events:output_type -> selfhold.cellar.v1.Event
+	19, // 92: selfhold.cellar.v1.Cellar.ListServers:output_type -> selfhold.cellar.v1.ServerList
+	18, // 93: selfhold.cellar.v1.Cellar.SaveServer:output_type -> selfhold.cellar.v1.Server
+	13, // 94: selfhold.cellar.v1.Cellar.DeleteServer:output_type -> selfhold.cellar.v1.Empty
+	22, // 95: selfhold.cellar.v1.Cellar.ConnectServer:output_type -> selfhold.cellar.v1.ConnectReply
+	18, // 96: selfhold.cellar.v1.Cellar.TrustHostKey:output_type -> selfhold.cellar.v1.Server
+	13, // 97: selfhold.cellar.v1.Cellar.DisconnectServer:output_type -> selfhold.cellar.v1.Empty
+	25, // 98: selfhold.cellar.v1.Cellar.Discover:output_type -> selfhold.cellar.v1.DiscoverReply
+	27, // 99: selfhold.cellar.v1.Cellar.ListKeys:output_type -> selfhold.cellar.v1.KeyList
+	26, // 100: selfhold.cellar.v1.Cellar.SaveLocalKey:output_type -> selfhold.cellar.v1.Key
+	13, // 101: selfhold.cellar.v1.Cellar.DeleteLocalKey:output_type -> selfhold.cellar.v1.Empty
+	30, // 102: selfhold.cellar.v1.Cellar.ListConnections:output_type -> selfhold.cellar.v1.ConnectionList
+	29, // 103: selfhold.cellar.v1.Cellar.SaveConnection:output_type -> selfhold.cellar.v1.Connection
+	13, // 104: selfhold.cellar.v1.Cellar.DeleteConnection:output_type -> selfhold.cellar.v1.Empty
+	31, // 105: selfhold.cellar.v1.Cellar.TestConnection:output_type -> selfhold.cellar.v1.TestReply
+	33, // 106: selfhold.cellar.v1.Cellar.ListDatabases:output_type -> selfhold.cellar.v1.DatabaseList
+	36, // 107: selfhold.cellar.v1.Cellar.ListSchemas:output_type -> selfhold.cellar.v1.SchemaList
+	39, // 108: selfhold.cellar.v1.Cellar.ListObjects:output_type -> selfhold.cellar.v1.ObjectList
+	45, // 109: selfhold.cellar.v1.Cellar.DescribeObject:output_type -> selfhold.cellar.v1.ObjectInfo
+	47, // 110: selfhold.cellar.v1.Cellar.ListRoles:output_type -> selfhold.cellar.v1.RoleList
+	51, // 111: selfhold.cellar.v1.Cellar.PlanChange:output_type -> selfhold.cellar.v1.ChangePlan
+	52, // 112: selfhold.cellar.v1.Cellar.ApplyChange:output_type -> selfhold.cellar.v1.ChangeReply
+	54, // 113: selfhold.cellar.v1.Cellar.DumpTools:output_type -> selfhold.cellar.v1.DumpToolsReply
+	57, // 114: selfhold.cellar.v1.Cellar.Dump:output_type -> selfhold.cellar.v1.DumpProgress
+	57, // 115: selfhold.cellar.v1.Cellar.Restore:output_type -> selfhold.cellar.v1.DumpProgress
+	61, // 116: selfhold.cellar.v1.Cellar.ReadTable:output_type -> selfhold.cellar.v1.ResultSet
+	67, // 117: selfhold.cellar.v1.Cellar.ApplyEdits:output_type -> selfhold.cellar.v1.EditReply
+	68, // 118: selfhold.cellar.v1.Cellar.OpenConsole:output_type -> selfhold.cellar.v1.Console
+	13, // 119: selfhold.cellar.v1.Cellar.CloseConsole:output_type -> selfhold.cellar.v1.Empty
+	77, // 120: selfhold.cellar.v1.Cellar.Execute:output_type -> selfhold.cellar.v1.ExecuteReply
+	13, // 121: selfhold.cellar.v1.Cellar.Cancel:output_type -> selfhold.cellar.v1.Empty
+	73, // 122: selfhold.cellar.v1.Cellar.Statements:output_type -> selfhold.cellar.v1.StatementsReply
+	76, // 123: selfhold.cellar.v1.Cellar.Complete:output_type -> selfhold.cellar.v1.CompleteReply
+	16, // 124: selfhold.cellar.v1.Cellar.EnableSync:output_type -> selfhold.cellar.v1.SyncState
+	16, // 125: selfhold.cellar.v1.Cellar.DisableSync:output_type -> selfhold.cellar.v1.SyncState
+	16, // 126: selfhold.cellar.v1.Cellar.SyncNow:output_type -> selfhold.cellar.v1.SyncState
+	16, // 127: selfhold.cellar.v1.Cellar.MoveServersToShard:output_type -> selfhold.cellar.v1.SyncState
+	90, // [90:128] is the sub-list for method output_type
+	52, // [52:90] is the sub-list for method input_type
+	52, // [52:52] is the sub-list for extension type_name
+	52, // [52:52] is the sub-list for extension extendee
+	0,  // [0:52] is the sub-list for field type_name
 }
 
 func init() { file_cellar_proto_init() }
@@ -6321,8 +6664,8 @@ func file_cellar_proto_init() {
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_cellar_proto_rawDesc), len(file_cellar_proto_rawDesc)),
-			NumEnums:      12,
-			NumMessages:   62,
+			NumEnums:      13,
+			NumMessages:   65,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

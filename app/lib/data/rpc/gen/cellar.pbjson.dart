@@ -1683,6 +1683,97 @@ final $typed_data.Uint8List statementsReplyDescriptor = $convert.base64Decode(
     'Cg9TdGF0ZW1lbnRzUmVwbHkSQgoKc3RhdGVtZW50cxgBIAMoCzIiLnNlbGZob2xkLmNlbGxhci'
     '52MS5TdGF0ZW1lbnRSYW5nZVIKc3RhdGVtZW50cw==');
 
+@$core.Deprecated('Use completeRequestDescriptor instead')
+const CompleteRequest$json = {
+  '1': 'CompleteRequest',
+  '2': [
+    {'1': 'connection_id', '3': 1, '4': 1, '5': 9, '10': 'connectionId'},
+    {'1': 'database', '3': 2, '4': 1, '5': 9, '10': 'database'},
+    {'1': 'schema', '3': 3, '4': 1, '5': 9, '10': 'schema'},
+    {'1': 'sql', '3': 4, '4': 1, '5': 9, '10': 'sql'},
+    {'1': 'cursor', '3': 5, '4': 1, '5': 5, '10': 'cursor'},
+    {'1': 'explicit', '3': 6, '4': 1, '5': 8, '10': 'explicit'},
+  ],
+};
+
+/// Descriptor for `CompleteRequest`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List completeRequestDescriptor = $convert.base64Decode(
+    'Cg9Db21wbGV0ZVJlcXVlc3QSIwoNY29ubmVjdGlvbl9pZBgBIAEoCVIMY29ubmVjdGlvbklkEh'
+    'oKCGRhdGFiYXNlGAIgASgJUghkYXRhYmFzZRIWCgZzY2hlbWEYAyABKAlSBnNjaGVtYRIQCgNz'
+    'cWwYBCABKAlSA3NxbBIWCgZjdXJzb3IYBSABKAVSBmN1cnNvchIaCghleHBsaWNpdBgGIAEoCF'
+    'IIZXhwbGljaXQ=');
+
+@$core.Deprecated('Use completionDescriptor instead')
+const Completion$json = {
+  '1': 'Completion',
+  '2': [
+    {
+      '1': 'kind',
+      '3': 1,
+      '4': 1,
+      '5': 14,
+      '6': '.selfhold.cellar.v1.Completion.Kind',
+      '10': 'kind'
+    },
+    {'1': 'label', '3': 2, '4': 1, '5': 9, '10': 'label'},
+    {'1': 'detail', '3': 3, '4': 1, '5': 9, '10': 'detail'},
+    {'1': 'insert', '3': 4, '4': 1, '5': 9, '10': 'insert'},
+    {'1': 'caret_back', '3': 5, '4': 1, '5': 5, '10': 'caretBack'},
+  ],
+  '4': [Completion_Kind$json],
+};
+
+@$core.Deprecated('Use completionDescriptor instead')
+const Completion_Kind$json = {
+  '1': 'Kind',
+  '2': [
+    {'1': 'KIND_UNSPECIFIED', '2': 0},
+    {'1': 'KEYWORD', '2': 1},
+    {'1': 'TEMPLATE', '2': 2},
+    {'1': 'SCHEMA', '2': 3},
+    {'1': 'TABLE', '2': 4},
+    {'1': 'VIEW', '2': 5},
+    {'1': 'SEQUENCE', '2': 6},
+    {'1': 'COLUMN', '2': 7},
+    {'1': 'ALIAS', '2': 8},
+    {'1': 'FUNCTION', '2': 9},
+    {'1': 'TYPE', '2': 10},
+    {'1': 'DATABASE', '2': 11},
+  ],
+};
+
+/// Descriptor for `Completion`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List completionDescriptor = $convert.base64Decode(
+    'CgpDb21wbGV0aW9uEjcKBGtpbmQYASABKA4yIy5zZWxmaG9sZC5jZWxsYXIudjEuQ29tcGxldG'
+    'lvbi5LaW5kUgRraW5kEhQKBWxhYmVsGAIgASgJUgVsYWJlbBIWCgZkZXRhaWwYAyABKAlSBmRl'
+    'dGFpbBIWCgZpbnNlcnQYBCABKAlSBmluc2VydBIdCgpjYXJldF9iYWNrGAUgASgFUgljYXJldE'
+    'JhY2siowEKBEtpbmQSFAoQS0lORF9VTlNQRUNJRklFRBAAEgsKB0tFWVdPUkQQARIMCghURU1Q'
+    'TEFURRACEgoKBlNDSEVNQRADEgkKBVRBQkxFEAQSCAoEVklFVxAFEgwKCFNFUVVFTkNFEAYSCg'
+    'oGQ09MVU1OEAcSCQoFQUxJQVMQCBIMCghGVU5DVElPThAJEggKBFRZUEUQChIMCghEQVRBQkFT'
+    'RRAL');
+
+@$core.Deprecated('Use completeReplyDescriptor instead')
+const CompleteReply$json = {
+  '1': 'CompleteReply',
+  '2': [
+    {'1': 'start', '3': 1, '4': 1, '5': 5, '10': 'start'},
+    {'1': 'end', '3': 2, '4': 1, '5': 5, '10': 'end'},
+    {
+      '1': 'items',
+      '3': 3,
+      '4': 3,
+      '5': 11,
+      '6': '.selfhold.cellar.v1.Completion',
+      '10': 'items'
+    },
+  ],
+};
+
+/// Descriptor for `CompleteReply`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List completeReplyDescriptor = $convert.base64Decode(
+    'Cg1Db21wbGV0ZVJlcGx5EhQKBXN0YXJ0GAEgASgFUgVzdGFydBIQCgNlbmQYAiABKAVSA2VuZB'
+    'I0CgVpdGVtcxgDIAMoCzIeLnNlbGZob2xkLmNlbGxhci52MS5Db21wbGV0aW9uUgVpdGVtcw==');
+
 @$core.Deprecated('Use executeReplyDescriptor instead')
 const ExecuteReply$json = {
   '1': 'ExecuteReply',

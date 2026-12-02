@@ -341,5 +341,54 @@ class RowEdit_Op extends $pb.ProtobufEnum {
   const RowEdit_Op._(super.value, super.name);
 }
 
+class Completion_Kind extends $pb.ProtobufEnum {
+  static const Completion_Kind KIND_UNSPECIFIED =
+      Completion_Kind._(0, _omitEnumNames ? '' : 'KIND_UNSPECIFIED');
+  static const Completion_Kind KEYWORD =
+      Completion_Kind._(1, _omitEnumNames ? '' : 'KEYWORD');
+  static const Completion_Kind TEMPLATE =
+      Completion_Kind._(2, _omitEnumNames ? '' : 'TEMPLATE');
+  static const Completion_Kind SCHEMA =
+      Completion_Kind._(3, _omitEnumNames ? '' : 'SCHEMA');
+  static const Completion_Kind TABLE =
+      Completion_Kind._(4, _omitEnumNames ? '' : 'TABLE');
+  static const Completion_Kind VIEW =
+      Completion_Kind._(5, _omitEnumNames ? '' : 'VIEW');
+  static const Completion_Kind SEQUENCE =
+      Completion_Kind._(6, _omitEnumNames ? '' : 'SEQUENCE');
+  static const Completion_Kind COLUMN =
+      Completion_Kind._(7, _omitEnumNames ? '' : 'COLUMN');
+  static const Completion_Kind ALIAS =
+      Completion_Kind._(8, _omitEnumNames ? '' : 'ALIAS');
+  static const Completion_Kind FUNCTION =
+      Completion_Kind._(9, _omitEnumNames ? '' : 'FUNCTION');
+  static const Completion_Kind TYPE =
+      Completion_Kind._(10, _omitEnumNames ? '' : 'TYPE');
+  static const Completion_Kind DATABASE =
+      Completion_Kind._(11, _omitEnumNames ? '' : 'DATABASE');
+
+  static const $core.List<Completion_Kind> values = <Completion_Kind>[
+    KIND_UNSPECIFIED,
+    KEYWORD,
+    TEMPLATE,
+    SCHEMA,
+    TABLE,
+    VIEW,
+    SEQUENCE,
+    COLUMN,
+    ALIAS,
+    FUNCTION,
+    TYPE,
+    DATABASE,
+  ];
+
+  static final $core.List<Completion_Kind?> _byValue =
+      $pb.ProtobufEnum.$_initByValueList(values, 11);
+  static Completion_Kind? valueOf($core.int value) =>
+      value < 0 || value >= _byValue.length ? null : _byValue[value];
+
+  const Completion_Kind._(super.value, super.name);
+}
+
 const $core.bool _omitEnumNames =
     $core.bool.fromEnvironment('protobuf.omit_enum_names');

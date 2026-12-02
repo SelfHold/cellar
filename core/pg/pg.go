@@ -98,13 +98,14 @@ type Manager struct {
 	mu       sync.Mutex
 	pools    map[poolKey]*pgxpool.Pool
 	consoles map[string]*Console
+	catalogs map[poolKey]*catalogEntry
 }
 
 type poolKey struct{ conn, db string }
 
 // NewManager returns a manager.
 func NewManager(open Opener) *Manager {
-	return &Manager{open: open, pools: map[poolKey]*pgxpool.Pool{}, consoles: map[string]*Console{}}
+	return &Manager{open: open, pools: map[poolKey]*pgxpool.Pool{}, consoles: map[string]*Console{}, catalogs: map[poolKey]*catalogEntry{}}
 }
 
 // pool returns the pool of one database, creating it.
@@ -185,6 +186,11 @@ func (m *Manager) Reset(connID string) {
 		if connID == "" || k.conn == connID {
 			pools = append(pools, p)
 			delete(m.pools, k)
+		}
+	}
+	for k := range m.catalogs {
+		if connID == "" || k.conn == connID {
+			delete(m.catalogs, k)
 		}
 	}
 	var cons []*Console

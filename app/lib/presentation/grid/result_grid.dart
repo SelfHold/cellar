@@ -69,7 +69,7 @@ class ResultGrid extends StatefulWidget {
 }
 
 const _rowH = 26.0;
-const _headH = 34.0;
+const _headH = 40.0; // a name and a type line
 const _numW = 52.0;
 
 class _ResultGridState extends State<ResultGrid> {

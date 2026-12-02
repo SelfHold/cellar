@@ -13,6 +13,7 @@ import '../common/hm.dart';
 import '../core/core_cubit.dart';
 import '../explorer/explorer_controller.dart';
 import '../grid/result_grid.dart';
+import 'sql_editor.dart';
 import 'sql_highlight.dart';
 
 /// A query console (DataGrip's console): one pinned session, Ctrl+Enter
@@ -97,6 +98,7 @@ class _ConsoleTabState extends State<ConsoleTab> {
         await _api!.execute(pb.ExecuteRequest(consoleId: c.id, sql: 'SET search_path TO "${widget.path.schema.replaceAll('"', '""')}", public', all: true));
       }
       _editorFocus.requestFocus();
+      _complete('', 0, false).ignore(); // loads the catalog
     } catch (e) {
       if (mounted) setState(() => _openError = errorText(e));
     }
@@ -250,39 +252,21 @@ class _ConsoleTabState extends State<ConsoleTab> {
       const SingleActivator(LogicalKeyboardKey.enter, control: true): () => _run(),
       const SingleActivator(LogicalKeyboardKey.enter, control: true, shift: true): () => _run(all: true),
       const SingleActivator(LogicalKeyboardKey.enter, meta: true): () => _run(),
-      const SingleActivator(LogicalKeyboardKey.tab): _indent,
     },
     child: Container(
       color: HmColors.bg,
-      child: TextField(
+      child: SqlEditor(
         controller: _sql,
         focusNode: _editorFocus,
         scrollController: _editorScroll,
-        maxLines: null,
-        expands: true,
-        keyboardType: TextInputType.multiline,
-        autocorrect: false,
-        enableSuggestions: false,
-        smartQuotesType: SmartQuotesType.disabled,
-        smartDashesType: SmartDashesType.disabled,
-        textAlignVertical: TextAlignVertical.top,
-        style: HmText.jb(13, height: 1.5),
-        decoration: InputDecoration(
-          border: InputBorder.none,
-          contentPadding: const EdgeInsets.all(12),
-          hintText: tr('SELECT … — Ctrl+Enter runs the statement at the cursor', 'SELECT … — Ctrl+Enter выполняет оператор под курсором'),
-          hintStyle: HmText.jb(13, color: HmColors.muted),
-        ),
+        complete: _complete,
+        hint: tr('SELECT … — Ctrl+Enter runs the statement at the cursor, Ctrl+Space completes', 'SELECT … — Ctrl+Enter выполняет оператор под курсором, Ctrl+Space дополняет'),
       ),
     ),
   );
 
-  void _indent() {
-    final s = _sql.selection;
-    if (!s.isValid) return;
-    final t = _sql.text;
-    _sql.value = TextEditingValue(text: t.replaceRange(s.start, s.end, '  '), selection: TextSelection.collapsed(offset: s.start + 2));
-  }
+  Future<pb.CompleteReply> _complete(String sql, int cursor, bool explicit) async =>
+      _api!.complete(pb.CompleteRequest(connectionId: widget.path.conn, database: widget.path.db, schema: widget.path.schema, sql: sql, cursor: cursor, explicit: explicit));
 
   Widget _resultsPanel() {
     final tabs = <String>[tr('Output', 'Вывод'), for (var i = 0; i < _results.length; i++) _results.length == 1 ? tr('Result', 'Результат') : '${tr('Result', 'Результат')} ${i + 1}'];

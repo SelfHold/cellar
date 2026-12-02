@@ -189,6 +189,12 @@ func (c *Console) Execute(ctx context.Context, sql string, all bool, cursor int,
 		}
 	}
 	c.fillTypes(ctx, conn, reply.Results)
+	for _, rs := range reply.Results {
+		if changesCatalog(rs.CommandTag) {
+			c.m.ForgetCatalog(c.ConnectionID)
+			break
+		}
+	}
 	reply.DurationMs = time.Since(start).Milliseconds()
 	switch conn.PgConn().TxStatus() {
 	case 'T':

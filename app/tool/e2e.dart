@@ -15,6 +15,7 @@ import 'package:cellar/core/settings/app_settings.dart';
 import 'package:cellar/data/rpc/endpoint.dart';
 import 'package:cellar/presentation/common/buttons.dart';
 import 'package:cellar/presentation/core/core_cubit.dart';
+import 'package:cellar/presentation/workspace/sql_highlight.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
@@ -23,6 +24,9 @@ import 'package:flutter/services.dart';
 final _out = Directory(Platform.environment['SHOTS'] ?? 'shots');
 var _shot = 0;
 var _pointer = 100;
+
+/// Not the real mouse (0): it may be over the window too.
+const _device = 77;
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -114,16 +118,32 @@ Future<void> _scenario() async {
     cursor: 10,
   );
   await _tap(_iconButton('Run the statement at the cursor'));
-  await _waitText('3 rows in', timeout: 20);
+  await _waitText('3 rows ·', timeout: 20);
   await _pause(500);
   await _snap('console-result');
   await _setEditor('begin;\nupdate orders set status = status where id < 10;\nselect nosuch from orders;', cursor: 0);
   await _tap(_iconButton('Run everything'));
-  await _waitText('transaction failed', timeout: 20);
+  await _waitText('TRANSACTION FAILED', timeout: 20);
   await _pause(500);
   await _snap('console-error');
   await _tap(await _waitText('Rollback', exact: true));
   await _pause(1500);
+
+  // Completion: the foreign key after ON, a column after the alias; a
+  // quote typed over a selection wraps it.
+  await _setEditor('select * from customers c join orders o on ', cursor: 43);
+  await _typeEditor('o');
+  await _waitText('o.customer_id = c.id', exact: true, timeout: 10);
+  await _snap('completion-join');
+  await _setEditor('select c. from customers c', cursor: 9);
+  await _typeEditor('n');
+  await _waitText('name', exact: true, timeout: 10);
+  await _snap('completion-column');
+  await _setEditor('select name from customers', cursor: 7);
+  _editor().userUpdateTextEditingValue(_editor().textEditingValue.copyWith(selection: const TextSelection(baseOffset: 7, extentOffset: 11)), SelectionChangedCause.keyboard);
+  await _typeEditor('"');
+  if (_editor().textEditingValue.text != 'select "name" from customers') throw StateError('the quote did not wrap: ${_editor().textEditingValue.text}');
+  await _snap('quote-wrap');
 
   // Structure of orders.
   await _tap(await _waitText('orders', exact: true), secondary: true);
@@ -313,6 +333,25 @@ Offset _center(Element e) {
   return ro.localToGlobal(ro.size.center(Offset.zero));
 }
 
+EditableTextState _editor() {
+  for (final e in _all()) {
+    if (e is StatefulElement && e.state is EditableTextState && _visibleBox(e) && (e.state as EditableTextState).widget.controller is SqlController) return e.state as EditableTextState;
+  }
+  throw StateError('no console editor');
+}
+
+/// Types one character into the console's editor, as the input method does.
+Future<void> _typeEditor(String ch) async {
+  final e = _editor();
+  final v = e.textEditingValue;
+  final s = v.selection;
+  e.userUpdateTextEditingValue(
+    TextEditingValue(text: v.text.replaceRange(s.start, s.end, ch), selection: TextSelection.collapsed(offset: s.start + ch.length)),
+    SelectionChangedCause.keyboard,
+  );
+  await _pause(800);
+}
+
 // --- acting -----------------------------------------------------------------
 
 Future<void> _pause(int ms) => Future<void>.delayed(Duration(milliseconds: ms));
@@ -324,12 +363,12 @@ Future<void> _tap(Element e, {bool secondary = false, bool double = false}) asyn
     final id = _pointer++;
     final kind = PointerDeviceKind.mouse;
     final buttons = secondary ? kSecondaryMouseButton : kPrimaryMouseButton;
-    b.handlePointerEvent(PointerAddedEvent(pointer: id, position: p, kind: kind));
-    b.handlePointerEvent(PointerHoverEvent(pointer: id, position: p, kind: kind));
-    b.handlePointerEvent(PointerDownEvent(pointer: id, position: p, kind: kind, buttons: buttons));
+    b.handlePointerEvent(PointerAddedEvent(device: _device, pointer: id, position: p, kind: kind));
+    b.handlePointerEvent(PointerHoverEvent(device: _device, pointer: id, position: p, kind: kind));
+    b.handlePointerEvent(PointerDownEvent(device: _device, pointer: id, position: p, kind: kind, buttons: buttons));
     await _pause(40);
-    b.handlePointerEvent(PointerUpEvent(pointer: id, position: p, kind: kind));
-    b.handlePointerEvent(PointerRemovedEvent(pointer: id, position: p, kind: kind));
+    b.handlePointerEvent(PointerUpEvent(device: _device, pointer: id, position: p, kind: kind));
+    b.handlePointerEvent(PointerRemovedEvent(device: _device, pointer: id, position: p, kind: kind));
     await _pause(double ? 60 : 350);
   }
   await _pause(300);
@@ -422,7 +461,7 @@ Future<void> _snap(String name) async {
   await WidgetsBinding.instance.endOfFrame;
   final view = WidgetsBinding.instance.renderViews.first;
   final layer = view.debugLayer! as OffsetLayer;
-  final img = await layer.toImage(Offset.zero & view.size, pixelRatio: 1);
+  final img = await layer.toImage(Offset.zero & view.size * view.flutterView.devicePixelRatio, pixelRatio: 1);
   final png = await img.toByteData(format: ui.ImageByteFormat.png);
   final f = File('${_out.path}/${(++_shot).toString().padLeft(2, '0')}-$name.png');
   await f.writeAsBytes(png!.buffer.asUint8List());

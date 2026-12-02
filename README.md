@@ -14,13 +14,12 @@ with [Postern](https://github.com/SelfHold/postern), the SSH terminal and file m
 
 ## Status
 
-A personal project at an early stage (version 0.1.0). It works for daily use on Linux,
+A personal project at an early stage (version 0.3.1). It works for daily use on Linux,
 but expect rough edges and breaking changes. Not done yet:
 
 - **Android packaging**: there is a `make aar` target for the Go core (gomobile), but the
   AAR build is not finished and the Kotlin glue that starts the core and binds to Shard on
   Android is not written yet, so the Android app does not run.
-- SQL completion in consoles.
 - Databases other than PostgreSQL.
 
 ## Features
@@ -63,7 +62,10 @@ but expect rough edges and breaking changes. Not done yet:
 - **Query consoles**: one pinned session per console (transactions, `SET`, temporary tables
   live as long as the console), run the statement at the cursor or all statements (stopping
   at the first error), cancel a running statement, transaction state, notices, error
-  positions, SQL highlighting. The statement splitter knows strings, `E''` strings, quoted
+  positions, SQL highlighting, completion (keywords, query templates, databases, tables, columns,
+  functions, types, `JOIN` conditions from foreign keys; Ctrl+Space asks for it) and typing
+  as in VS Code (quotes and brackets wrap the selection and close themselves, Tab and
+  Shift+Tab indent, Ctrl+/ comments). The statement splitter knows strings, `E''` strings, quoted
   identifiers, dollar quotes and nested comments.
 - **Optional sync through Shard**: servers and connections are the same on all your
   devices (see below).
@@ -189,7 +191,8 @@ may be missing, stopped or locked at any moment, and the local file stays the wo
   kept as tombstones), so sync never asks you to resolve a conflict.
 - With Shard's `servers` scope, servers live in Shard's shared list, which Postern uses too;
   servers kept by Cellar alone can be moved there (Settings → Move). Host keys
-  trusted in one app are known to the others.
+  trusted in one app are known to the others. Servers of other protocols there (Postern's RDP
+  desktops) are left out of Cellar and never changed by it.
 - With the `ssh_keys` scope, you can pick an SSH key from Shard's password safe when
   connecting.
 - An older Shard without these scopes still syncs the record; servers then stay in Cellar's

@@ -289,6 +289,30 @@ func TestShardShared(t *testing.T) {
 		}
 	}
 
+	// Postern's RDP desktop in the shared list: Cellar leaves it out.
+	vault.PutServerDirect(&cspb.Server{Name: "win", Host: "win.example", Protocol: cspb.Server_RDP})
+	vault.PutServerDirect(&cspb.Server{Name: "marked", Host: "old.example", Extra: map[string][]byte{"postern.protocol": []byte("rdp")}})
+	cur = vault.Servers()[0]
+	for _, x := range vault.Servers() {
+		if x.Id == renamed.Id {
+			cur = x
+		}
+	}
+	cur.Name = "renamed again"
+	vault.PutServerDirect(cur)
+	waitFor(t, "second rename seen", func() bool {
+		l, _ := a.ListServers(ctx, &pb.Empty{})
+		for _, x := range l.Servers {
+			if x.Name == "renamed again" {
+				return true
+			}
+		}
+		return false
+	})
+	if l, _ := a.ListServers(ctx, &pb.Empty{}); len(l.Servers) != 2 {
+		t.Fatalf("an RDP server reached Cellar: %+v", l.Servers)
+	}
+
 	// Connections edited on both devices merge.
 	b.SaveConnection(ctx, &pb.Connection{Name: "from phone", Host: "10.0.0.5", User: "ro"})
 	a.SaveConnection(ctx, &pb.Connection{Name: "from laptop", Host: "10.0.0.6", User: "ro"})

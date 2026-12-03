@@ -15,8 +15,9 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 
-    kotlinOptions {
-        jvmTarget = JavaVersion.VERSION_17.toString()
+    // Shard's bound service (src/main/aidl/dev/selfhold/shard/connector, CONNECTOR.md).
+    buildFeatures {
+        aidl = true
     }
 
     defaultConfig {
@@ -24,7 +25,8 @@ android {
         applicationId = "dev.selfhold.cellar"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
-        minSdk = flutter.minSdkVersion
+        // The core AAR is built for API 26 (make aar: gomobile -androidapi 26).
+        minSdk = 26
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
         versionName = flutter.versionName
@@ -39,6 +41,17 @@ android {
     }
 }
 
+kotlin {
+    compilerOptions {
+        jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17
+    }
+}
+
 flutter {
     source = "../.."
+}
+
+dependencies {
+    // The Go core (make aar, mobilebind).
+    implementation(files("libs/cellar.aar"))
 }

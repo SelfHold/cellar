@@ -9,6 +9,17 @@ between minor versions.
 
 ## [Unreleased]
 
+### Added
+
+- **macOS app.** `make build-mac` builds `Cellar.app` (Apple silicon and Intel) with the core
+  inside; `make package-mac` makes a disk image.
+
+### Fixed
+
+- **Android: the app starts.** It stopped at "MissingPluginException (No implementation found
+  for method start on channel dev.selfhold.cellar/core)": the APK held no core. It now starts the
+  core inside the app and syncs through Shard when Shard is installed.
+
 ## [0.3.1] - 2026-12-02
 
 ### Fixed

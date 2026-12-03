@@ -3,7 +3,7 @@ import 'dart:ffi';
 import 'dart:io';
 
 /// The desktop core inside this process (Go, `desktopbind`), linked into
-/// the executable on Linux.
+/// the executable on Linux, libcellar.dylib in the app bundle on macOS.
 class NativeCore {
   NativeCore._(DynamicLibrary lib)
     : _start = lib.lookupFunction<Pointer<Uint8> Function(), Pointer<Uint8> Function()>('CellarStart'),
@@ -12,7 +12,18 @@ class NativeCore {
 
   static NativeCore? _instance;
 
-  static NativeCore get instance => _instance ??= NativeCore._(Platform.isWindows ? DynamicLibrary.open('cellar_core.dll') : DynamicLibrary.process());
+  static NativeCore get instance => _instance ??= NativeCore._(_open());
+
+  /// macOS: libcellar.dylib in the bundle's Contents/Frameworks (`make build-mac`),
+  /// or the file named by $CELLAR_CORE (for `flutter run`).
+  static DynamicLibrary _open() {
+    if (Platform.isWindows) return DynamicLibrary.open('cellar_core.dll');
+    if (Platform.isMacOS) {
+      final dylib = Platform.environment['CELLAR_CORE'] ?? '${File(Platform.resolvedExecutable).parent.parent.path}/Frameworks/libcellar.dylib';
+      return DynamicLibrary.open(dylib);
+    }
+    return DynamicLibrary.process();
+  }
 
   final Pointer<Uint8> Function() _start;
   final void Function() _stop;

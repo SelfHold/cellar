@@ -39,7 +39,12 @@ class AppSettings extends ChangeNotifier {
     } else {
       final xdg = Platform.environment['XDG_CONFIG_HOME'];
       final home = Platform.environment['HOME'] ?? '.';
-      final base = Platform.isWindows ? (Platform.environment['APPDATA'] ?? '.') : (xdg != null && xdg.isNotEmpty ? xdg : p.join(home, '.config'));
+      // Go's os.UserConfigDir, where the core keeps its files.
+      final base = Platform.isWindows
+          ? (Platform.environment['APPDATA'] ?? '.')
+          : Platform.isMacOS
+          ? p.join(home, 'Library', 'Application Support')
+          : (xdg != null && xdg.isNotEmpty ? xdg : p.join(home, '.config'));
       file = File(p.join(base, 'selfhold', 'cellar', 'app.json'));
     }
     final s = AppSettings._(file);

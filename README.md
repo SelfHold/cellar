@@ -79,8 +79,10 @@ pages.
 
 - **Linux**: the supported target.
 - **Android**: in progress, see Status.
-- **macOS and iOS**: planned; the platform-specific parts are kept behind small seams
-  (`desktopbind`, `mobilebind`, `core/keychain`, the data-directory lookup).
+- **macOS** (Apple silicon and Intel): `make build-mac` on a Mac with Xcode builds
+  `builds/macos/Cellar.app`, `make package-mac` a disk image. The app is signed ad hoc, not
+  notarized: open it the first time with right click > Open.
+- **iOS**: planned.
 
 Windows is not a target.
 
@@ -146,6 +148,8 @@ Prerequisites:
 ```bash
 make build-linux   # release bundle in builds/linux/ (executable: cellar)
 make package-linux # deb, rpm and Arch packages in builds/packages (PKG=archlinux for one)
+make build-mac     # macOS app in builds/macos/Cellar.app (universal), on a Mac with Xcode
+make package-mac   # the same as a disk image in builds/packages
 make icons         # re-render the PNG icons from the SVGs in branding/ (rsvg-convert)
 make app-run       # run the app in debug mode
 make core-lib      # only the core's C archive (app/build/core/libcellar.a)

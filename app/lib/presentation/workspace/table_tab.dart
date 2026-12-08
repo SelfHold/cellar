@@ -12,7 +12,9 @@ import '../../data/rpc/gen/cellar.pbgrpc.dart' as pb;
 import '../common/hm.dart';
 import '../core/core_cubit.dart';
 import '../explorer/explorer_controller.dart';
+import '../grid/grid_export.dart';
 import '../grid/result_grid.dart';
+import 'sql_editing.dart';
 
 /// The data viewer / editor of a table or view (DataGrip's table editor):
 /// pages, sort by header, a WHERE filter, edits kept until Submit.
@@ -33,6 +35,7 @@ class _TableTabState extends State<TableTab> {
   int _offset = 0;
   final _sort = <pb.Sort>[];
   final _filter = TextEditingController();
+  final _filterTyping = SqlTypingFormatter();
   String _appliedFilter = '';
   List<pb.Column> _cols = [];
 
@@ -75,16 +78,18 @@ class _TableTabState extends State<TableTab> {
       _error = null;
     });
     try {
-      final rs = await _api.readTable(pb.ReadTableRequest(
-        connectionId: widget.path.conn,
-        database: widget.path.db,
-        schema: widget.path.schema,
-        table: widget.path.name,
-        offset: Int64(_offset),
-        limit: _limit,
-        sort: _sort,
-        filter: _appliedFilter,
-      ));
+      final rs = await _api.readTable(
+        pb.ReadTableRequest(
+          connectionId: widget.path.conn,
+          database: widget.path.db,
+          schema: widget.path.schema,
+          table: widget.path.name,
+          offset: Int64(_offset),
+          limit: _limit,
+          sort: _sort,
+          filter: _appliedFilter,
+        ),
+      );
       if (!mounted) return;
       setState(() {
         _rs = rs;
@@ -101,11 +106,13 @@ class _TableTabState extends State<TableTab> {
 
   Future<bool> _confirmDiscard() async {
     if (!_dirty) return true;
-    return confirm(context,
-        title: tr('Discard changes?', 'Отменить изменения?'),
-        message: tr('The changes that were not submitted will be lost.', 'Неотправленные изменения будут потеряны.'),
-        action: tr('Discard', 'Отменить'),
-        destructive: true);
+    return confirm(
+      context,
+      title: tr('Discard changes?', 'Отменить изменения?'),
+      message: tr('The changes that were not submitted will be lost.', 'Неотправленные изменения будут потеряны.'),
+      action: tr('Discard', 'Отменить'),
+      destructive: true,
+    );
   }
 
   Future<void> _reload({int? offset}) async {
@@ -180,7 +187,7 @@ class _TableTabState extends State<TableTab> {
       case CellAction.filterBy:
         final col = _rs!.columns[c + _skip].name;
         final v = _cell(r, c);
-        final ident = RegExp(r'^[a-z_][a-z0-9_]*$').hasMatch(col) ? col : '"${col.replaceAll('"', '""')}"';
+        final ident = quoteIdent(col);
         _filter.text = v.null_2 ? '$ident IS NULL' : "$ident = '${v.text.replaceAll("'", "''")}'";
         _applyFilter();
       default:
@@ -211,19 +218,30 @@ class _TableTabState extends State<TableTab> {
     }
     _edits.forEach((r, m) {
       if (_deleted.contains(r)) return;
-      edits.add(pb.RowEdit(op: pb.RowEdit_Op.UPDATE, key: keys(r), values: [
-        for (final e in m.entries) pb.EditValue(column: rs.columns[e.key + _skip].tableColumn, value: e.value),
-      ]));
+      edits.add(
+        pb.RowEdit(
+          op: pb.RowEdit_Op.UPDATE,
+          key: keys(r),
+          values: [for (final e in m.entries) pb.EditValue(column: rs.columns[e.key + _skip].tableColumn, value: e.value)],
+        ),
+      );
     });
     for (final row in _inserted) {
-      edits.add(pb.RowEdit(op: pb.RowEdit_Op.INSERT, values: [
-        for (var c = 0; c < row.length; c++)
-          if (row[c] != null) pb.EditValue(column: rs.columns[c + _skip].tableColumn, value: row[c]),
-      ]));
+      edits.add(
+        pb.RowEdit(
+          op: pb.RowEdit_Op.INSERT,
+          values: [
+            for (var c = 0; c < row.length; c++)
+              if (row[c] != null) pb.EditValue(column: rs.columns[c + _skip].tableColumn, value: row[c]),
+          ],
+        ),
+      );
     }
     setState(() => _saving = true);
     try {
-      final r = await _api.applyEdits(pb.EditRequest(connectionId: widget.path.conn, database: widget.path.db, schema: widget.path.schema, table: widget.path.name, edits: edits));
+      final r = await _api.applyEdits(
+        pb.EditRequest(connectionId: widget.path.conn, database: widget.path.db, schema: widget.path.schema, table: widget.path.name, edits: edits),
+      );
       Toasts.success(tr('${r.rowsAffected} rows saved', 'Сохранено строк: ${r.rowsAffected}'));
       _edits.clear();
       _inserted.clear();
@@ -253,41 +271,60 @@ class _TableTabState extends State<TableTab> {
         _toolbar(),
         _filterBar(),
         if (_loading) const LinearProgressIndicator(minHeight: 2) else const SizedBox(height: 2),
-        if (_error != null) Padding(padding: const EdgeInsets.all(12), child: HmBanner(_error!, tone: HmTone.error)),
+        if (_error != null)
+          Padding(
+            padding: const EdgeInsets.all(12),
+            child: HmBanner(_error!, tone: HmTone.error),
+          ),
         if (rs != null && rs.keyColumns.isEmpty && widget.path.editable)
           Padding(
             padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
-            child: HmBanner(tr('Read only: the table has no primary key and its rows cannot be told apart.', 'Только чтение: у таблицы нет первичного ключа, строки нельзя различить.'), tone: HmTone.warning),
+            child: HmBanner(
+              tr(
+                'Read only: the table has no primary key and its rows cannot be told apart.',
+                'Только чтение: у таблицы нет первичного ключа, строки нельзя различить.',
+              ),
+              tone: HmTone.warning,
+            ),
           ),
         Expanded(
           child: rs == null
               ? (_loading ? const HmLoading() : const SizedBox.shrink())
               : rs.rows.isEmpty && _inserted.isEmpty
-                  ? Column(children: [
-                      SizedBox(height: 60, child: ResultGrid(columns: _gridCols(rs), rowCount: 0, cell: _cell)),
-                      HmEmptyState(_appliedFilter.isEmpty ? tr('The table is empty', 'Таблица пуста') : tr('No rows match the filter', 'Нет строк по фильтру'), icon: Icons.table_rows_outlined),
-                    ])
-                  : ResultGrid(
-                      columns: _gridCols(rs),
-                      rowCount: rs.rows.length + _inserted.length,
-                      cell: _cell,
-                      rowOffset: _offset,
-                      editable: _editable,
-                      onEdit: _edit,
-                      changed: _changed,
-                      mark: _mark,
-                      sort: _sort,
-                      onSort: _sortBy,
-                      onAction: _action,
+              ? Column(
+                  children: [
+                    SizedBox(
+                      height: 60,
+                      child: ResultGrid(columns: _gridCols(rs), rowCount: 0, cell: _cell),
                     ),
+                    HmEmptyState(
+                      _appliedFilter.isEmpty ? tr('The table is empty', 'Таблица пуста') : tr('No rows match the filter', 'Нет строк по фильтру'),
+                      icon: Icons.table_rows_outlined,
+                    ),
+                  ],
+                )
+              : ResultGrid(
+                  columns: _gridCols(rs),
+                  rowCount: rs.rows.length + _inserted.length,
+                  cell: _cell,
+                  rowOffset: _offset,
+                  editable: _editable,
+                  onEdit: _edit,
+                  changed: _changed,
+                  mark: _mark,
+                  sort: _sort,
+                  onSort: _sortBy,
+                  onAction: _action,
+                  table: '${quoteIdent(widget.path.schema)}.${quoteIdent(widget.path.name)}',
+                  keyColumns: rs.keyColumns,
+                  original: (r, c) => r < _base ? rs.rows[r].cells[c + _skip] : _cell(r, c),
+                ),
         ),
       ],
     );
   }
 
-  List<GridColumn> _gridCols(pb.ResultSet rs) => [
-    for (final c in rs.columns.skip(_skip)) GridColumn(c.name, _typeOf(c), oid: c.typeOid),
-  ];
+  List<GridColumn> _gridCols(pb.ResultSet rs) => [for (final c in rs.columns.skip(_skip)) GridColumn(c.name, _typeOf(c), oid: c.typeOid)];
 
   String _typeOf(pb.ResultColumn c) {
     for (final col in _cols) {
@@ -304,11 +341,17 @@ class _TableTabState extends State<TableTab> {
     return Container(
       height: 40,
       padding: const EdgeInsets.symmetric(horizontal: 8),
-      decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: HmColors.border))),
+      decoration: const BoxDecoration(
+        border: Border(bottom: BorderSide(color: HmColors.border)),
+      ),
       child: Row(
         children: [
           HmIconButton(icon: Icons.first_page, label: tr('First page', 'Первая страница'), onPressed: _offset > 0 ? () => _reload(offset: 0) : null),
-          HmIconButton(icon: Icons.chevron_left, label: tr('Previous page', 'Предыдущая страница'), onPressed: _offset > 0 ? () => _reload(offset: (_offset - _limit).clamp(0, 1 << 62)) : null),
+          HmIconButton(
+            icon: Icons.chevron_left,
+            label: tr('Previous page', 'Предыдущая страница'),
+            onPressed: _offset > 0 ? () => _reload(offset: (_offset - _limit).clamp(0, 1 << 62)) : null,
+          ),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 8),
             child: Text(
@@ -316,7 +359,11 @@ class _TableTabState extends State<TableTab> {
               style: HmText.jb(12, color: HmColors.muted),
             ),
           ),
-          HmIconButton(icon: Icons.chevron_right, label: tr('Next page', 'Следующая страница'), onPressed: rs?.truncated == true ? () => _reload(offset: _offset + _limit) : null),
+          HmIconButton(
+            icon: Icons.chevron_right,
+            label: tr('Next page', 'Следующая страница'),
+            onPressed: rs?.truncated == true ? () => _reload(offset: _offset + _limit) : null,
+          ),
           const SizedBox(width: 4),
           HmIconButton(icon: Icons.refresh, label: tr('Reload', 'Обновить'), onPressed: _loading ? null : () => _reload()),
           const _Sep(),
@@ -351,7 +398,9 @@ class _TableTabState extends State<TableTab> {
   Widget _filterBar() => Container(
     height: 36,
     padding: const EdgeInsets.symmetric(horizontal: 10),
-    decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: HmColors.border))),
+    decoration: const BoxDecoration(
+      border: Border(bottom: BorderSide(color: HmColors.border)),
+    ),
     child: Row(
       children: [
         Text('WHERE', style: HmText.jb(11, weight: 700, color: HmColors.purpleLight)),
@@ -359,6 +408,8 @@ class _TableTabState extends State<TableTab> {
         Expanded(
           child: TextField(
             controller: _filter,
+            // Quotes and brackets pair and wrap the selection, as in the console.
+            inputFormatters: [_filterTyping],
             style: HmText.jb(12),
             decoration: InputDecoration(
               isDense: true,

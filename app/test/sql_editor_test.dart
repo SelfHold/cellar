@@ -30,7 +30,13 @@ String type(String from, String keys) {
     final s = v.selection;
     final start = k == '<' && s.isCollapsed ? s.start - 1 : s.start;
     final ins = k == '<' ? '' : k;
-    v = f.formatEditUpdate(v, TextEditingValue(text: v.text.replaceRange(start, s.end, ins), selection: TextSelection.collapsed(offset: start + ins.length)));
+    v = f.formatEditUpdate(
+      v,
+      TextEditingValue(
+        text: v.text.replaceRange(start, s.end, ins),
+        selection: TextSelection.collapsed(offset: start + ins.length),
+      ),
+    );
   }
   return show(v);
 }
@@ -83,21 +89,27 @@ void main() {
       focus = FocusNode();
       addTearDown(c.dispose);
       addTearDown(focus.dispose);
-      await t.pumpWidget(MaterialApp(
-        home: Scaffold(
-          body: SqlEditor(
-            controller: c,
-            focusNode: focus,
-            complete: (sql, at, explicit) async {
-              asked.add(sql.substring(0, at));
-              return pb.CompleteReply(start: sql.lastIndexOf(' ', at - 1) + 1, end: at, items: [
-                pb.Completion(kind: pb.Completion_Kind.TABLE, label: 'orders', insert: 'orders'),
-                pb.Completion(kind: pb.Completion_Kind.FUNCTION, label: 'now', detail: '()', insert: 'now()', caretBack: 1),
-              ]);
-            },
+      await t.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: SqlEditor(
+              controller: c,
+              focusNode: focus,
+              complete: (sql, at, explicit) async {
+                asked.add(sql.substring(0, at));
+                return pb.CompleteReply(
+                  start: sql.lastIndexOf(' ', at - 1) + 1,
+                  end: at,
+                  items: [
+                    pb.Completion(kind: pb.Completion_Kind.TABLE, label: 'orders', insert: 'orders'),
+                    pb.Completion(kind: pb.Completion_Kind.FUNCTION, label: 'now', detail: '()', insert: 'now()', caretBack: 1),
+                  ],
+                );
+              },
+            ),
           ),
         ),
-      ));
+      );
       focus.requestFocus();
       await t.pump();
       c.selection = TextSelection.collapsed(offset: text.length);
@@ -107,7 +119,12 @@ void main() {
     Future<void> typeKey(WidgetTester t, String ch) async {
       final v = t.testTextInput.editingState!;
       final text = v['text'] as String, a = v['selectionBase'] as int, b = v['selectionExtent'] as int;
-      t.testTextInput.updateEditingValue(TextEditingValue(text: text.replaceRange(a, b, ch), selection: TextSelection.collapsed(offset: a + ch.length)));
+      t.testTextInput.updateEditingValue(
+        TextEditingValue(
+          text: text.replaceRange(a, b, ch),
+          selection: TextSelection.collapsed(offset: a + ch.length),
+        ),
+      );
       await t.pump();
       await t.pump();
       await t.pump();
@@ -186,5 +203,40 @@ void main() {
       expect(t.getRect(find.byType(ListView)).right, lessThanOrEqualTo(360));
       expect(t.takeException(), isNull);
     });
+  });
+
+  // The WHERE field of a table tab: a plain field with the same formatter.
+  testWidgets('a plain field with the formatter pairs quotes and wraps the selection', (t) async {
+    final c = TextEditingController(text: 'name = word');
+    addTearDown(c.dispose);
+    await t.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: TextField(controller: c, inputFormatters: [SqlTypingFormatter()]),
+        ),
+      ),
+    );
+    await t.tap(find.byType(TextField));
+    await t.pump();
+    Future<void> typeKey(String ch) async {
+      final v = c.value;
+      t.testTextInput.updateEditingValue(
+        TextEditingValue(
+          text: v.text.replaceRange(v.selection.start, v.selection.end, ch),
+          selection: TextSelection.collapsed(offset: v.selection.start + ch.length),
+        ),
+      );
+      await t.pump();
+    }
+
+    c.selection = const TextSelection(baseOffset: 7, extentOffset: 11);
+    await t.pump();
+    await typeKey("'");
+    expect(show(c.value), "name = '|word|'");
+    c.selection = TextSelection.collapsed(offset: c.text.length);
+    await t.pump();
+    await typeKey(' and x = ');
+    await typeKey("'");
+    expect(show(c.value), "name = 'word' and x = '|'");
   });
 }

@@ -3,7 +3,7 @@
 # Every build output lands in builds/ at the repo root.
 BIN := builds
 SHA := $(shell git rev-parse --short HEAD 2>/dev/null || echo dev)
-VERSION := 0.3.1
+VERSION := 0.4.0
 STAMP := $(shell date +%m%d.%H%M%S)
 BUILD_ID := $(or $(CELLAR_BUILD_ID),$(SHA)-$(STAMP))
 DEFINES := --dart-define=APP_VERSION=$(VERSION) --dart-define=BUILD_SHA=$(SHA) --dart-define=BUILD_ID=$(BUILD_ID)

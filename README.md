@@ -14,7 +14,7 @@ with [Postern](https://github.com/SelfHold/postern), the SSH terminal and file m
 
 ## Status
 
-A personal project at an early stage (version 0.3.1). It works for daily use on Linux,
+A personal project at an early stage (version 0.4.0). It works for daily use on Linux,
 but expect rough edges and breaking changes. Not done yet:
 
 - **Android packaging**: there is a `make aar` target for the Go core (gomobile), but the

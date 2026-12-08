@@ -14,6 +14,7 @@ import '../common/hm.dart';
 import '../core/core_cubit.dart';
 import '../explorer/explorer_controller.dart';
 import '../explorer/explorer_view.dart';
+import '../servers/discover_dialog.dart';
 import '../settings/settings_dialog.dart';
 import '../workspace/workspace_controller.dart';
 import '../workspace/workspace_view.dart';
@@ -57,16 +58,18 @@ class _AppShellState extends State<AppShell> {
     final t = _ws.tabs.last;
     _pushed = _ws.tabs.length;
     Navigator.of(context)
-        .push(MaterialPageRoute<void>(
-          builder: (_) => Scaffold(
-            appBar: AppBar(
-              backgroundColor: HmColors.surface,
-              elevation: 0,
-              title: Text(t.title, style: HmText.modalTitle),
+        .push(
+          MaterialPageRoute<void>(
+            builder: (_) => Scaffold(
+              appBar: AppBar(
+                backgroundColor: HmColors.surface,
+                elevation: 0,
+                title: Text(t.title, style: HmText.modalTitle),
+              ),
+              body: tabBody(t, _ws, _explorer),
             ),
-            body: tabBody(t, _ws, _explorer),
           ),
-        ))
+        )
         .then((_) {
           _ws.close(t.id);
           _pushed = _ws.tabs.length;
@@ -77,50 +80,67 @@ class _AppShellState extends State<AppShell> {
   Widget build(BuildContext context) {
     final mobile = Hm.of(context).mobile;
     final explorer = ExplorerView(ctl: _explorer, ws: _ws);
-    return Scaffold(
-      body: SafeArea(
-        child: Column(
-          children: [
-            if (DesktopWindow.supported) _Header(mobile: mobile),
-            Expanded(
-              child: mobile
-                  ? explorer
-                  : Row(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        SizedBox(width: _width, child: explorer),
-                        MouseRegion(
-                          cursor: SystemMouseCursors.resizeColumn,
-                          child: GestureDetector(
-                            behavior: HitTestBehavior.opaque,
-                            onHorizontalDragUpdate: (d) => setState(() => _width = (_width + d.delta.dx).clamp(200.0, 700.0)),
-                            onHorizontalDragEnd: (_) => AppSettings.instance.explorerWidth = _width,
-                            child: Container(width: 5, color: HmColors.bg, child: Center(child: Container(width: 1, color: HmColors.border))),
-                          ),
+    final content = Column(
+      children: [
+        _Header(mobile: mobile, explorer: _explorer),
+        Expanded(
+          child: mobile
+              ? explorer
+              : Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    SizedBox(width: _width, child: explorer),
+                    MouseRegion(
+                      cursor: SystemMouseCursors.resizeColumn,
+                      child: GestureDetector(
+                        behavior: HitTestBehavior.opaque,
+                        onHorizontalDragUpdate: (d) => setState(() => _width = (_width + d.delta.dx).clamp(200.0, 700.0)),
+                        onHorizontalDragEnd: (_) => AppSettings.instance.explorerWidth = _width,
+                        child: Container(
+                          width: 5,
+                          color: HmColors.bg,
+                          child: Center(child: Container(width: 1, color: HmColors.border)),
                         ),
-                        Expanded(child: WorkspaceView(ws: _ws, explorer: _explorer)),
-                      ],
+                      ),
                     ),
-            ),
-            const _StatusBar(),
-          ],
+                    Expanded(
+                      child: WorkspaceView(ws: _ws, explorer: _explorer),
+                    ),
+                  ],
+                ),
         ),
+        const _StatusBar(),
+      ],
+    );
+    if (mobile) return Scaffold(body: SafeArea(child: content));
+    return Scaffold(
+      backgroundColor: HmColors.bezel,
+      body: Container(
+        margin: const EdgeInsets.all(8), // viewport bezel
+        color: HmColors.bg,
+        child: content,
       ),
     );
   }
 }
 
-final _headerGradient = LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [HmColors.tint(HmColors.accent, 0.04), HmColors.tint(HmColors.accent, 0)]);
+final _headerGradient = LinearGradient(
+  begin: Alignment.topCenter,
+  end: Alignment.bottomCenter,
+  colors: [HmColors.tint(HmColors.accent, 0.04), HmColors.tint(HmColors.accent, 0)],
+);
 
-/// Desktop header, which doubles as the window title bar: drag to move,
-/// double-click to maximize.
+/// The header: the logo, the explorer's actions, settings and (desktops)
+/// the window buttons. On desktops it doubles as the window title bar: drag
+/// to move, double-click to maximize.
 class _Header extends StatelessWidget {
-  const _Header({required this.mobile});
+  const _Header({required this.mobile, required this.explorer});
 
   final bool mobile;
+  final ExplorerController explorer;
 
   @override
-  Widget build(BuildContext context) => DragToMoveArea(
+  Widget build(BuildContext context) => _TitleBar(
     child: Container(
       height: mobile ? 56 : null,
       padding: mobile ? const EdgeInsets.only(left: 16, right: 8) : const EdgeInsets.fromLTRB(32, 14, 12, 14),
@@ -134,11 +154,28 @@ class _Header extends StatelessWidget {
           Expanded(
             child: Text('Cellar', style: mobile ? HmText.logo.copyWith(fontSize: 18) : HmText.logo, maxLines: 1, overflow: TextOverflow.ellipsis),
           ),
-          const _WindowButtons(),
+          _WindowButton(icon: Icons.add, tooltip: tr('New server', 'Новый сервер'), onTap: () => addServer(context, explorer)),
+          _WindowButton(icon: Icons.cable, tooltip: tr('New direct connection', 'Новое прямое подключение'), onTap: () => showConnectionForm(context)),
+          _WindowButton(icon: Icons.refresh, tooltip: tr('Reload', 'Обновить'), onTap: explorer.reload),
+          _WindowButton(icon: Icons.settings_outlined, tooltip: tr('Settings and Shard', 'Настройки и Shard'), onTap: () => showSettings(context)),
+          if (DesktopWindow.supported) ...[
+            Container(width: 1, height: 18, margin: const EdgeInsets.symmetric(horizontal: 8), color: HmColors.border),
+            const _WindowButtons(),
+          ],
         ],
       ),
     ),
   );
+}
+
+/// Drag to move and double-click to maximize where the window is the app's own.
+class _TitleBar extends StatelessWidget {
+  const _TitleBar({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => DesktopWindow.supported ? DragToMoveArea(child: child) : child;
 }
 
 class _WindowButtons extends StatelessWidget {
@@ -187,10 +224,7 @@ class _WindowButtonState extends State<_WindowButton> {
             height: 28,
             margin: const EdgeInsets.only(left: 2),
             alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: HmColors.tint(base, _hot ? 0.10 : 0.0),
-              borderRadius: BorderRadius.circular(6),
-            ),
+            decoration: BoxDecoration(color: HmColors.tint(base, _hot ? 0.10 : 0.0), borderRadius: BorderRadius.circular(6)),
             child: Icon(widget.icon, size: 16, color: _hot ? base : HmColors.muted),
           ),
         ),
@@ -218,27 +252,37 @@ class _StatusBar extends StatelessWidget {
       return Container(
         height: 24,
         padding: const EdgeInsets.symmetric(horizontal: 10),
-        decoration: const BoxDecoration(color: HmColors.surface, border: Border(top: BorderSide(color: HmColors.border))),
-        child: Row(children: [
-          Icon(Icons.circle, size: 8, color: s.conn == Conn.ready ? HmColors.ok : (s.conn == Conn.failed ? HmColors.error : HmColors.warning)),
-          const SizedBox(width: 6),
-          Text(s.conn == Conn.ready ? tr('Core', 'Ядро') : (s.error ?? tr('Starting…', 'Запуск…')), style: HmText.footer),
-          if (s.conn == Conn.failed) ...[const SizedBox(width: 8), HmButton(tr('Retry', 'Повторить'), small: true, variant: HmVariant.neutral, onPressed: context.read<CoreCubit>().connect)],
-          const Spacer(),
-          MouseRegion(
-            cursor: SystemMouseCursors.click,
-            child: GestureDetector(
-              onTap: () => showSettings(context),
-              child: Row(children: [
-                Icon(Icons.cloud_outlined, size: 12, color: syncColor),
-                const SizedBox(width: 6),
-                Text(syncText, style: HmText.footer.copyWith(color: syncColor)),
-              ]),
+        decoration: const BoxDecoration(
+          color: HmColors.surface,
+          border: Border(top: BorderSide(color: HmColors.border)),
+        ),
+        child: Row(
+          children: [
+            Icon(Icons.circle, size: 8, color: s.conn == Conn.ready ? HmColors.ok : (s.conn == Conn.failed ? HmColors.error : HmColors.warning)),
+            const SizedBox(width: 6),
+            Text(s.conn == Conn.ready ? tr('Core', 'Ядро') : (s.error ?? tr('Starting…', 'Запуск…')), style: HmText.footer),
+            if (s.conn == Conn.failed) ...[
+              const SizedBox(width: 8),
+              HmButton(tr('Retry', 'Повторить'), small: true, variant: HmVariant.neutral, onPressed: context.read<CoreCubit>().connect),
+            ],
+            const Spacer(),
+            MouseRegion(
+              cursor: SystemMouseCursors.click,
+              child: GestureDetector(
+                onTap: () => showSettings(context),
+                child: Row(
+                  children: [
+                    Icon(Icons.cloud_outlined, size: 12, color: syncColor),
+                    const SizedBox(width: 6),
+                    Text(syncText, style: HmText.footer.copyWith(color: syncColor)),
+                  ],
+                ),
+              ),
             ),
-          ),
-          const SizedBox(width: 16),
-          Text('Cellar ${s.state?.coreVersion ?? ''}', style: HmText.footer),
-        ]),
+            const SizedBox(width: 16),
+            Text('Cellar ${s.state?.coreVersion ?? ''}', style: HmText.footer),
+          ],
+        ),
       );
     },
   );

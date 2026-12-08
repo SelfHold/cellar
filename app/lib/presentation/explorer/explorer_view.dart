@@ -14,11 +14,38 @@ import '../admin/dump_dialog.dart';
 import '../admin/table_dialog.dart';
 import '../servers/discover_dialog.dart';
 import '../servers/server_dialogs.dart';
-import '../settings/settings_dialog.dart';
 import '../workspace/workspace_controller.dart';
 import 'explorer_controller.dart';
 
-enum _Act { connect, disconnect, discover, newConnection, edit, delete, console, refresh, openData, structure, selectConsole, copyName, newServer, newDatabase, newRole, editRole, dropRole, editDatabase, dropDatabase, newSchema, editSchema, dropSchema, newTable, editTable, dropObject, dump, restore }
+enum _Act {
+  connect,
+  disconnect,
+  discover,
+  newConnection,
+  edit,
+  delete,
+  console,
+  refresh,
+  openData,
+  structure,
+  selectConsole,
+  copyName,
+  newServer,
+  newDatabase,
+  newRole,
+  editRole,
+  dropRole,
+  editDatabase,
+  dropDatabase,
+  newSchema,
+  editSchema,
+  dropSchema,
+  newTable,
+  editTable,
+  dropObject,
+  dump,
+  restore,
+}
 
 /// The left panel (DataGrip's Database Explorer): servers in folders, the
 /// databases found on them, schemas and their objects.
@@ -36,15 +63,13 @@ class ExplorerView extends StatelessWidget {
       children: [
         Container(
           height: 40,
-          padding: const EdgeInsets.only(left: 12, right: 4),
-          decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: HmColors.border))),
-          child: Row(children: [
-            Expanded(child: Text(tr('DATABASE EXPLORER', 'БАЗЫ ДАННЫХ'), style: HmText.sectionTitle)),
-            HmIconButton(icon: Icons.add, label: tr('New server', 'Новый сервер'), onPressed: () => _newServer(context, '')),
-            HmIconButton(icon: Icons.cable, label: tr('New direct connection', 'Новое прямое подключение'), onPressed: () => showConnectionForm(context)),
-            HmIconButton(icon: Icons.refresh, label: tr('Reload', 'Обновить'), onPressed: ctl.reload),
-            HmIconButton(icon: Icons.settings_outlined, label: tr('Settings and Shard', 'Настройки и Shard'), onPressed: () => showSettings(context)),
-          ]),
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          decoration: const BoxDecoration(
+            border: Border(bottom: BorderSide(color: HmColors.border)),
+          ),
+          child: Row(
+            children: [Expanded(child: Text(tr('DATABASE EXPLORER', 'БАЗЫ ДАННЫХ'), style: HmText.sectionTitle))],
+          ),
         ),
         Expanded(
           child: ListenableBuilder(
@@ -54,20 +79,33 @@ class ExplorerView extends StatelessWidget {
               final rows = ctl.rows;
               if (rows.isEmpty) {
                 return HmEmptyState(
-                  tr('Add a server: Cellar connects over SSH and finds the databases running there.', 'Добавьте сервер: Cellar подключится по SSH и найдёт запущенные на нём базы.'),
+                  tr(
+                    'Add a server: Cellar connects over SSH and finds the databases running there.',
+                    'Добавьте сервер: Cellar подключится по SSH и найдёт запущенные на нём базы.',
+                  ),
                   icon: Icons.dns_outlined,
                   action: HmButton(tr('Add server', 'Добавить сервер'), variant: HmVariant.primary, icon: Icons.add, onPressed: () => _newServer(context, '')),
                 );
               }
               return Column(
                 children: [
-                  if (ctl.error != null) Padding(padding: const EdgeInsets.all(8), child: HmBanner(ctl.error!, tone: HmTone.error)),
+                  if (ctl.error != null)
+                    Padding(
+                      padding: const EdgeInsets.all(8),
+                      child: HmBanner(ctl.error!, tone: HmTone.error),
+                    ),
                   Expanded(
                     child: ListView.builder(
                       padding: const EdgeInsets.symmetric(vertical: 4),
                       itemExtent: Hm.of(context).mobile ? 40 : 26,
                       itemCount: rows.length,
-                      itemBuilder: (context, i) => _RowView(row: rows[i], ctl: ctl, onTap: () => _tap(context, rows[i]), onOpen: () => _open(context, rows[i]), onMenu: (p) => _menu(context, rows[i], p)),
+                      itemBuilder: (context, i) => _RowView(
+                        row: rows[i],
+                        ctl: ctl,
+                        onTap: () => _tap(context, rows[i]),
+                        onOpen: () => _open(context, rows[i]),
+                        onMenu: (p) => _menu(context, rows[i], p),
+                      ),
                     ),
                   ),
                 ],
@@ -79,13 +117,7 @@ class ExplorerView extends StatelessWidget {
     ),
   );
 
-  Future<void> _newServer(BuildContext context, String group) async {
-    final s = await showServerForm(context, server: group.isEmpty ? null : pb.Server(group: group, auth: pb.Server_Auth.KEY), all: ctl.servers);
-    if (s == null || !context.mounted) return;
-    await ctl.reload();
-    ctl.expand('s:${s.id}');
-    if (context.mounted) await showDiscover(context, s);
-  }
+  Future<void> _newServer(BuildContext context, String group) => addServer(context, ctl, group);
 
   Future<void> _tap(BuildContext context, TreeRow r) async {
     ctl.select(r.key);
@@ -135,73 +167,76 @@ class ExplorerView extends StatelessWidget {
     final items = <HmMenuItem<_Act>>[];
     switch (r.kind) {
       case NodeKind.group:
-        items.add((value: _Act.newServer, label: tr('New server in this folder…', 'Новый сервер в этой папке…')));
+        items.add(HmMenuItem(value: _Act.newServer, label: tr('New server in this folder…', 'Новый сервер в этой папке…')));
       case NodeKind.server:
         final s = r.server!;
         items.addAll([
-          if (!s.connected) (value: _Act.connect, label: tr('Connect', 'Подключиться')) else (value: _Act.disconnect, label: tr('Disconnect', 'Отключиться')),
-          (value: _Act.discover, label: tr('Find databases…', 'Найти базы…')),
-          (value: _Act.newConnection, label: tr('New connection…', 'Новое подключение…')),
-          (value: _Act.edit, label: tr('Edit…', 'Изменить…')),
-          (value: _Act.delete, label: tr('Delete', 'Удалить')),
+          if (!s.connected)
+            HmMenuItem(value: _Act.connect, label: tr('Connect', 'Подключиться'))
+          else
+            HmMenuItem(value: _Act.disconnect, label: tr('Disconnect', 'Отключиться')),
+          HmMenuItem(value: _Act.discover, label: tr('Find databases…', 'Найти базы…')),
+          HmMenuItem(value: _Act.newConnection, label: tr('New connection…', 'Новое подключение…')),
+          HmMenuItem(value: _Act.edit, label: tr('Edit…', 'Изменить…')),
+          HmMenuItem(value: _Act.delete, label: tr('Delete', 'Удалить')),
         ]);
       case NodeKind.connection:
         items.addAll([
-          (value: _Act.console, label: tr('New console', 'Новая консоль')),
-          (value: _Act.newDatabase, label: tr('New database…', 'Новая база данных…')),
-          (value: _Act.newRole, label: tr('New user…', 'Новый пользователь…')),
-          (value: _Act.refresh, label: tr('Refresh', 'Обновить')),
-          (value: _Act.edit, label: tr('Edit…', 'Изменить…')),
-          (value: _Act.delete, label: tr('Delete', 'Удалить')),
+          HmMenuItem(value: _Act.console, label: tr('New console', 'Новая консоль')),
+          HmMenuItem(value: _Act.newDatabase, label: tr('New database…', 'Новая база данных…')),
+          HmMenuItem(value: _Act.newRole, label: tr('New user…', 'Новый пользователь…')),
+          HmMenuItem(value: _Act.refresh, label: tr('Refresh', 'Обновить')),
+          HmMenuItem(value: _Act.edit, label: tr('Edit…', 'Изменить…')),
+          HmMenuItem(value: _Act.delete, label: tr('Delete', 'Удалить')),
         ]);
       case NodeKind.roles:
         items.addAll([
-          (value: _Act.newRole, label: tr('New user…', 'Новый пользователь…')),
-          (value: _Act.refresh, label: tr('Refresh', 'Обновить')),
+          HmMenuItem(value: _Act.newRole, label: tr('New user…', 'Новый пользователь…')),
+          HmMenuItem(value: _Act.refresh, label: tr('Refresh', 'Обновить')),
         ]);
       case NodeKind.role:
         items.addAll([
-          (value: _Act.editRole, label: tr('Modify user…', 'Изменить пользователя…')),
-          (value: _Act.newRole, label: tr('New user…', 'Новый пользователь…')),
-          (value: _Act.copyName, label: tr('Copy the name', 'Копировать имя')),
-          (value: _Act.dropRole, label: tr('Drop user…', 'Удалить пользователя…')),
+          HmMenuItem(value: _Act.editRole, label: tr('Modify user…', 'Изменить пользователя…')),
+          HmMenuItem(value: _Act.newRole, label: tr('New user…', 'Новый пользователь…')),
+          HmMenuItem(value: _Act.copyName, label: tr('Copy the name', 'Копировать имя')),
+          HmMenuItem(value: _Act.dropRole, label: tr('Drop user…', 'Удалить пользователя…')),
         ]);
       case NodeKind.database:
         items.addAll([
-          (value: _Act.console, label: tr('New console', 'Новая консоль')),
-          (value: _Act.newSchema, label: tr('New schema…', 'Новая схема…')),
-          (value: _Act.editDatabase, label: tr('Modify database…', 'Изменить базу…')),
-          (value: _Act.dump, label: tr('Dump…', 'Дамп…')),
-          (value: _Act.restore, label: tr('Restore from a dump…', 'Восстановить из дампа…')),
-          (value: _Act.refresh, label: tr('Refresh', 'Обновить')),
-          (value: _Act.dropDatabase, label: tr('Drop database…', 'Удалить базу…')),
+          HmMenuItem(value: _Act.console, label: tr('New console', 'Новая консоль')),
+          HmMenuItem(value: _Act.newSchema, label: tr('New schema…', 'Новая схема…')),
+          HmMenuItem(value: _Act.editDatabase, label: tr('Modify database…', 'Изменить базу…')),
+          HmMenuItem(value: _Act.dump, label: tr('Dump…', 'Дамп…')),
+          HmMenuItem(value: _Act.restore, label: tr('Restore from a dump…', 'Восстановить из дампа…')),
+          HmMenuItem(value: _Act.refresh, label: tr('Refresh', 'Обновить')),
+          HmMenuItem(value: _Act.dropDatabase, label: tr('Drop database…', 'Удалить базу…')),
         ]);
       case NodeKind.schema:
         items.addAll([
-          (value: _Act.console, label: tr('New console', 'Новая консоль')),
-          (value: _Act.newTable, label: tr('New table…', 'Новая таблица…')),
-          (value: _Act.editSchema, label: tr('Modify schema…', 'Изменить схему…')),
-          (value: _Act.dump, label: tr('Dump the schema…', 'Дамп схемы…')),
-          (value: _Act.refresh, label: tr('Refresh', 'Обновить')),
-          (value: _Act.dropSchema, label: tr('Drop schema…', 'Удалить схему…')),
+          HmMenuItem(value: _Act.console, label: tr('New console', 'Новая консоль')),
+          HmMenuItem(value: _Act.newTable, label: tr('New table…', 'Новая таблица…')),
+          HmMenuItem(value: _Act.editSchema, label: tr('Modify schema…', 'Изменить схему…')),
+          HmMenuItem(value: _Act.dump, label: tr('Dump the schema…', 'Дамп схемы…')),
+          HmMenuItem(value: _Act.refresh, label: tr('Refresh', 'Обновить')),
+          HmMenuItem(value: _Act.dropSchema, label: tr('Drop schema…', 'Удалить схему…')),
         ]);
       case NodeKind.folder:
         items.addAll([
-          if (r.folder == ObjFolder.tables) (value: _Act.newTable, label: tr('New table…', 'Новая таблица…')),
-          (value: _Act.console, label: tr('New console', 'Новая консоль')),
-          (value: _Act.refresh, label: tr('Refresh', 'Обновить')),
+          if (r.folder == ObjFolder.tables) HmMenuItem(value: _Act.newTable, label: tr('New table…', 'Новая таблица…')),
+          HmMenuItem(value: _Act.console, label: tr('New console', 'Новая консоль')),
+          HmMenuItem(value: _Act.refresh, label: tr('Refresh', 'Обновить')),
         ]);
       case NodeKind.object:
         final p = r.path!;
         items.addAll([
-          if (p.readable) (value: _Act.openData, label: tr('Open data', 'Открыть данные')),
-          (value: _Act.structure, label: tr('Structure and DDL', 'Структура и DDL')),
-          if (p.table) (value: _Act.editTable, label: tr('Modify table…', 'Изменить таблицу…')),
-          if (p.readable) (value: _Act.selectConsole, label: tr('SELECT in a console', 'SELECT в консоли')),
-          if (p.table) (value: _Act.dump, label: tr('Dump the table…', 'Дамп таблицы…')),
-          (value: _Act.copyName, label: tr('Copy the qualified name', 'Копировать полное имя')),
-          (value: _Act.refresh, label: tr('Refresh', 'Обновить')),
-          (value: _Act.dropObject, label: tr('Drop…', 'Удалить…')),
+          if (p.readable) HmMenuItem(value: _Act.openData, label: tr('Open data', 'Открыть данные')),
+          HmMenuItem(value: _Act.structure, label: tr('Structure and DDL', 'Структура и DDL')),
+          if (p.table) HmMenuItem(value: _Act.editTable, label: tr('Modify table…', 'Изменить таблицу…')),
+          if (p.readable) HmMenuItem(value: _Act.selectConsole, label: tr('SELECT in a console', 'SELECT в консоли')),
+          if (p.table) HmMenuItem(value: _Act.dump, label: tr('Dump the table…', 'Дамп таблицы…')),
+          HmMenuItem(value: _Act.copyName, label: tr('Copy the qualified name', 'Копировать полное имя')),
+          HmMenuItem(value: _Act.refresh, label: tr('Refresh', 'Обновить')),
+          HmMenuItem(value: _Act.dropObject, label: tr('Drop…', 'Удалить…')),
         ]);
       case NodeKind.part:
       case NodeKind.column:
@@ -210,9 +245,9 @@ class ExplorerView extends StatelessWidget {
       case NodeKind.trigger:
         final p = r.path!;
         items.addAll([
-          if (p.table) (value: _Act.editTable, label: tr('Modify table…', 'Изменить таблицу…')),
-          (value: _Act.structure, label: tr('Structure and DDL', 'Структура и DDL')),
-          if (r.kind != NodeKind.part) (value: _Act.copyName, label: tr('Copy the name', 'Копировать имя')),
+          if (p.table) HmMenuItem(value: _Act.editTable, label: tr('Modify table…', 'Изменить таблицу…')),
+          HmMenuItem(value: _Act.structure, label: tr('Structure and DDL', 'Структура и DDL')),
+          if (r.kind != NodeKind.part) HmMenuItem(value: _Act.copyName, label: tr('Copy the name', 'Копировать имя')),
         ]);
       default:
         return;
@@ -231,7 +266,10 @@ class ExplorerView extends StatelessWidget {
         case _Act.discover:
           await showDiscover(context, r.server!);
         case _Act.newConnection:
-          await showConnectionForm(context, connection: pb.Connection(serverId: r.server!.id, host: '127.0.0.1', port: 5432, user: 'postgres'));
+          await showConnectionForm(
+            context,
+            connection: pb.Connection(serverId: r.server!.id, host: '127.0.0.1', port: 5432, user: 'postgres'),
+          );
         case _Act.edit:
           if (r.kind == NodeKind.server) {
             await showServerForm(context, server: r.server, all: ctl.servers);
@@ -246,7 +284,10 @@ class ExplorerView extends StatelessWidget {
             title: server ? tr('Delete the server?', 'Удалить сервер?') : tr('Delete the connection?', 'Удалить подключение?'),
             message: server
                 ? (r.server!.shared
-                      ? tr('${r.label} is removed from Shard: Postern and your other devices lose it too. Its $n connections go with it.', '${r.label} удаляется из Shard: Postern и другие устройства тоже его потеряют. Подключения ($n) удалятся вместе с ним.')
+                      ? tr(
+                          '${r.label} is removed from Shard: Postern and your other devices lose it too. Its $n connections go with it.',
+                          '${r.label} удаляется из Shard: Postern и другие устройства тоже его потеряют. Подключения ($n) удалятся вместе с ним.',
+                        )
                       : tr('${r.label} and its $n connections are removed.', '${r.label} и подключения ($n) будут удалены.'))
                 : tr('${r.label} is removed. The database itself is not touched.', '${r.label} будет удалено. Сама база не затрагивается.'),
             action: tr('Delete', 'Удалить'),
@@ -264,7 +305,10 @@ class ExplorerView extends StatelessWidget {
           }
         case _Act.console:
           final p = r.path!;
-          ws.openConsole(p.db.isEmpty ? DbPath(p.conn, r.connection!.database.isEmpty ? 'postgres' : r.connection!.database) : p, connName: r.connection?.name ?? '');
+          ws.openConsole(
+            p.db.isEmpty ? DbPath(p.conn, r.connection!.database.isEmpty ? 'postgres' : r.connection!.database) : p,
+            connName: r.connection?.name ?? '',
+          );
         case _Act.refresh:
           ctl.refresh(r);
         case _Act.openData:
@@ -327,9 +371,21 @@ extension on ExplorerView {
         done = await showDropDialog(
           context,
           title: tr('Drop user ${r.role!.name}?', 'Удалить пользователя ${r.role!.name}?'),
-          message: tr('The role is removed from the server. Objects it owns block this unless they are reassigned.', 'Роль удаляется с сервера. Если ей принадлежат объекты, удаление не пройдёт, пока их не передать.'),
-          cascadeLabel: tr('Hand its objects to me and drop its privileges first (REASSIGN / DROP OWNED)', 'Сначала передать мне её объекты и снять права (REASSIGN / DROP OWNED)'),
-          change: (cascade) => pb.Change(connectionId: conn, op: pb.Change_Op.DROP, original: r.role!.name, cascade: cascade, role: pb.Role(name: r.role!.name)),
+          message: tr(
+            'The role is removed from the server. Objects it owns block this unless they are reassigned.',
+            'Роль удаляется с сервера. Если ей принадлежат объекты, удаление не пройдёт, пока их не передать.',
+          ),
+          cascadeLabel: tr(
+            'Hand its objects to me and drop its privileges first (REASSIGN / DROP OWNED)',
+            'Сначала передать мне её объекты и снять права (REASSIGN / DROP OWNED)',
+          ),
+          change: (cascade) => pb.Change(
+            connectionId: conn,
+            op: pb.Change_Op.DROP,
+            original: r.role!.name,
+            cascade: cascade,
+            role: pb.Role(name: r.role!.name),
+          ),
         );
         reload = ExplorerController.rolesKey(conn);
       case _Act.newDatabase:
@@ -344,9 +400,18 @@ extension on ExplorerView {
         done = await showDropDialog(
           context,
           title: tr('Drop database ${p.db}?', 'Удалить базу ${p.db}?'),
-          message: tr('${p.db} and everything in it is deleted on the server. This cannot be undone: dump it first if in doubt.', '${p.db} и всё в ней удаляется на сервере. Это нельзя отменить: если сомневаетесь, сначала сделайте дамп.'),
+          message: tr(
+            '${p.db} and everything in it is deleted on the server. This cannot be undone: dump it first if in doubt.',
+            '${p.db} и всё в ней удаляется на сервере. Это нельзя отменить: если сомневаетесь, сначала сделайте дамп.',
+          ),
           cascadeLabel: tr('End the other sessions on it (FORCE)', 'Завершить другие сессии в ней (FORCE)'),
-          change: (cascade) => pb.Change(connectionId: conn, op: pb.Change_Op.DROP, original: p.db, cascade: cascade, db: pb.Database(name: p.db)),
+          change: (cascade) => pb.Change(
+            connectionId: conn,
+            op: pb.Change_Op.DROP,
+            original: p.db,
+            cascade: cascade,
+            db: pb.Database(name: p.db),
+          ),
         );
         if (done) ws.closeDatabase(conn, p.db);
         reload = ExplorerController.connectionKey(conn);
@@ -362,7 +427,14 @@ extension on ExplorerView {
           context,
           title: tr('Drop schema ${p.schema}?', 'Удалить схему ${p.schema}?'),
           message: tr('Without CASCADE only an empty schema can be dropped.', 'Без CASCADE удаляется только пустая схема.'),
-          change: (cascade) => pb.Change(connectionId: conn, database: p.db, op: pb.Change_Op.DROP, original: p.schema, cascade: cascade, schema: pb.Schema(name: p.schema)),
+          change: (cascade) => pb.Change(
+            connectionId: conn,
+            database: p.db,
+            op: pb.Change_Op.DROP,
+            original: p.schema,
+            cascade: cascade,
+            schema: pb.Schema(name: p.schema),
+          ),
         );
         reload = ExplorerController.databaseKey(conn, p.db);
       case _Act.newTable:
@@ -376,7 +448,13 @@ extension on ExplorerView {
           context,
           title: tr('Drop ${r.label}?', 'Удалить ${r.label}?'),
           message: tr('${p.schema}.${p.name} is deleted on the server.', '${p.schema}.${p.name} удаляется на сервере.'),
-          change: (cascade) => pb.Change(connectionId: conn, database: p.db, op: pb.Change_Op.DROP, cascade: cascade, target: pb.ObjectRef(schema: p.schema, name: p.name, kind: p.kind, signature: p.signature)),
+          change: (cascade) => pb.Change(
+            connectionId: conn,
+            database: p.db,
+            op: pb.Change_Op.DROP,
+            cascade: cascade,
+            target: pb.ObjectRef(schema: p.schema, name: p.name, kind: p.kind, signature: p.signature),
+          ),
         );
         if (done) ws.closeObject(p);
         reload = ExplorerController.schemaKey(conn, p.db, p.schema);
@@ -423,7 +501,10 @@ class _RowViewState extends State<_RowView> {
       NodeKind.direct => (Icons.computer, HmColors.muted),
       NodeKind.connection => (Icons.storage_rounded, const Color(0xFF336791)),
       NodeKind.roles => (Icons.group_outlined, HmColors.muted),
-      NodeKind.role => (r.role!.superuser ? Icons.admin_panel_settings_outlined : (r.role!.login ? Icons.person_outline : Icons.groups_outlined), r.role!.system ? HmColors.muted : HmColors.purpleLight),
+      NodeKind.role => (
+        r.role!.superuser ? Icons.admin_panel_settings_outlined : (r.role!.login ? Icons.person_outline : Icons.groups_outlined),
+        r.role!.system ? HmColors.muted : HmColors.purpleLight,
+      ),
       NodeKind.part => (Icons.folder_outlined, HmColors.muted),
       NodeKind.key => (Icons.vpn_key_outlined, HmColors.warning),
       NodeKind.idx => (Icons.bolt_outlined, HmColors.active),
@@ -468,7 +549,10 @@ class _RowViewState extends State<_RowView> {
               SizedBox(
                 width: 16,
                 child: r.expandable
-                    ? GestureDetector(onTap: () => widget.ctl.toggle(r), child: Icon(open ? Icons.expand_more : Icons.chevron_right, size: 15, color: HmColors.muted))
+                    ? GestureDetector(
+                        onTap: () => widget.ctl.toggle(r),
+                        child: Icon(open ? Icons.expand_more : Icons.chevron_right, size: 15, color: HmColors.muted),
+                      )
                     : null,
               ),
               const SizedBox(width: 2),
@@ -479,13 +563,28 @@ class _RowViewState extends State<_RowView> {
                   r.label,
                   overflow: TextOverflow.ellipsis,
                   maxLines: 1,
-                  style: r.kind == NodeKind.info ? HmText.jb(11, color: r.color ?? HmColors.muted).copyWith(fontStyle: FontStyle.italic) : HmText.jb(12, weight: r.kind == NodeKind.server || r.kind == NodeKind.group ? 600 : 400),
+                  style: r.kind == NodeKind.info
+                      ? HmText.jb(11, color: r.color ?? HmColors.muted).copyWith(fontStyle: FontStyle.italic)
+                      : HmText.jb(12, weight: r.kind == NodeKind.server || r.kind == NodeKind.group ? 600 : 400),
                 ),
               ),
-              if (r.kind == NodeKind.server && r.server!.shared) ...[const SizedBox(width: 4), const Tooltip(message: 'Shard', child: Icon(Icons.cloud_outlined, size: 12, color: HmColors.muted))],
+              if (r.kind == NodeKind.server && r.server!.shared) ...[
+                const SizedBox(width: 4),
+                const Tooltip(
+                  message: 'Shard',
+                  child: Icon(Icons.cloud_outlined, size: 12, color: HmColors.muted),
+                ),
+              ],
               if (r.detail.isNotEmpty) ...[
                 const SizedBox(width: 8),
-                Flexible(child: Text(r.detail, overflow: TextOverflow.ellipsis, maxLines: 1, style: HmText.jb(11, color: HmColors.muted))),
+                Flexible(
+                  child: Text(
+                    r.detail,
+                    overflow: TextOverflow.ellipsis,
+                    maxLines: 1,
+                    style: HmText.jb(11, color: HmColors.muted),
+                  ),
+                ),
               ],
             ],
           ),
@@ -493,4 +592,17 @@ class _RowViewState extends State<_RowView> {
       ),
     );
   }
+}
+
+/// Asks for a new server (in [group]), then looks for databases on it.
+Future<void> addServer(BuildContext context, ExplorerController ctl, [String group = '']) async {
+  final s = await showServerForm(
+    context,
+    server: group.isEmpty ? null : pb.Server(group: group, auth: pb.Server_Auth.KEY),
+    all: ctl.servers,
+  );
+  if (s == null || !context.mounted) return;
+  await ctl.reload();
+  ctl.expand('s:${s.id}');
+  if (context.mounted) await showDiscover(context, s);
 }

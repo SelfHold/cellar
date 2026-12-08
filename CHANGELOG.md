@@ -9,13 +9,42 @@ between minor versions.
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-08
+
 ### Added
 
 - **macOS app.** `make build-mac` builds `Cellar.app` (Apple silicon and Intel) with the core
   inside; `make package-mac` makes a disk image.
+- **Select many cells in the data grid.** Shift+click or Shift+arrows select a block, Ctrl+click
+  adds cells in any row or column, a mouse drag selects a block, a click on a row number selects
+  the row, Ctrl+A selects all. Ctrl+C and "Copy selection" copy them as tab-separated text; Set
+  NULL and Delete rows act on the whole selection.
+- **Copy as JSON, SQL INSERT and SQL UPDATE.** The grid's context menu copies the selected cells
+  (or the whole row when one cell is selected) as a JSON array, as INSERT statements, or, in a
+  table with a primary key, as UPDATE statements that find each row by its key. Numbers,
+  booleans, NULL and json keep their types; query results use `table_name` in INSERT.
+- **Paste and type into cells without a double click.** Ctrl+V puts one copied value into every
+  selected cell, or a tab-separated block (from a spreadsheet or another grid) in from the
+  top-left selected cell. Typing over a selected cell starts editing it.
+
+### Changed
+
+- **Explorer buttons moved to the header.** New server, New direct connection, Reload and
+  Settings sit in the app header, as in the other SelfHold apps, also on phones.
+- **Small controls match the other SelfHold apps.** Long badge text ends with "…"; segmented
+  controls keep their labels on one line on narrow phones.
 
 ### Fixed
 
+- **Less CPU while idle.** The green status dot no longer pulses: it made the app redraw the
+  whole window on every frame for as long as it was on screen, which cost about half a CPU core
+  and made the app sluggish. Only the red error dot still pulses.
+- **Window content in a quarter of the window** after closing or opening the laptop lid while
+  the app was minimized. The window now gets its right size when it is restored.
+- **WHERE filter: quotes and brackets.** Typing a quote or bracket in a table's filter adds the
+  closing one, as in the console; with a word selected it wraps the word instead of replacing it.
+- **Desktop window frame.** The window has the same black 8 px bezel as Shard, Parley and
+  Postern.
 - **Android: the app starts.** It stopped at "MissingPluginException (No implementation found
   for method start on channel dev.selfhold.cellar/core)": the APK held no core. It now starts the
   core inside the app and syncs through Shard when Shard is installed.
@@ -99,7 +128,8 @@ between minor versions.
 - Local files sealed under a key in the OS keychain. English and Russian UI; a phone
   layout below 768 px of width. Linux packages (deb, rpm, Arch).
 
-[Unreleased]: https://github.com/SelfHold/cellar/compare/v0.3.1...HEAD
+[Unreleased]: https://github.com/SelfHold/cellar/compare/v0.4.0...HEAD
+[0.4.0]: https://github.com/SelfHold/cellar/compare/v0.3.1...v0.4.0
 [0.3.1]: https://github.com/SelfHold/cellar/compare/v0.3.0...v0.3.1
 [0.3.0]: https://github.com/SelfHold/cellar/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/SelfHold/cellar/compare/v0.1.0...v0.2.0

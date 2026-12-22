@@ -14,7 +14,7 @@ with [Postern](https://github.com/SelfHold/postern), the SSH terminal and file m
 
 ## Status
 
-A personal project at an early stage (version 0.4.0). It works for daily use on Linux,
+A personal project at an early stage (version 0.5.0). It works for daily use on Linux,
 but expect rough edges and breaking changes. Not done yet:
 
 - **Android packaging**: there is a `make aar` target for the Go core (gomobile), but the
@@ -32,7 +32,8 @@ but expect rough edges and breaking changes. Not done yet:
   with a PostgreSQL `SSLRequest` through the SSH connection. For containers, only
   `POSTGRES_USER` / `POSTGRES_DB` are read from their environment; passwords never leave the
   server.
-- **Connections**: through a server, or directly from this device if you choose so. SSL
+- **Connections**: through a server, or directly from this device if you choose so (a direct
+  connection is kept on this device only and never synced). SSL
   mode (`disable` / `prefer` / `require`), read-only sessions, a colour tag, a filter for
   which databases to show, a connection test.
 - **Explorer**: servers → connections → databases → schemas → tables, views, materialized

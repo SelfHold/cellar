@@ -130,9 +130,11 @@ final _headerGradient = LinearGradient(
   colors: [HmColors.tint(HmColors.accent, 0.04), HmColors.tint(HmColors.accent, 0)],
 );
 
-/// The header: the logo, the explorer's actions, settings and (desktops)
-/// the window buttons. On desktops it doubles as the window title bar: drag
-/// to move, double-click to maximize.
+/// The header: the logo, then the button groups of manifest § 5.1 — the
+/// explorer's actions, settings and (desktops) the window buttons, with a
+/// separator between them; a workspace app has no screen buttons. On
+/// desktops it doubles as the window title bar: drag to move, double-click
+/// to maximize.
 class _Header extends StatelessWidget {
   const _Header({required this.mobile, required this.explorer});
 
@@ -157,14 +159,25 @@ class _Header extends StatelessWidget {
           _WindowButton(icon: Icons.add, tooltip: tr('New server', 'Новый сервер'), onTap: () => addServer(context, explorer)),
           _WindowButton(icon: Icons.cable, tooltip: tr('New direct connection', 'Новое прямое подключение'), onTap: () => showConnectionForm(context)),
           _WindowButton(icon: Icons.refresh, tooltip: tr('Reload', 'Обновить'), onTap: explorer.reload),
+          const _HeaderSeparator(),
           _WindowButton(icon: Icons.settings_outlined, tooltip: tr('Settings and Shard', 'Настройки и Shard'), onTap: () => showSettings(context)),
-          if (DesktopWindow.supported) ...[
-            Container(width: 1, height: 18, margin: const EdgeInsets.symmetric(horizontal: 8), color: HmColors.border),
-            const _WindowButtons(),
-          ],
+          if (DesktopWindow.supported) ...[const _HeaderSeparator(), const _WindowButtons()],
         ],
       ),
     ),
+  );
+}
+
+/// The 1 × 18 line between two groups of header buttons.
+class _HeaderSeparator extends StatelessWidget {
+  const _HeaderSeparator();
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: 1,
+    height: 18,
+    margin: const EdgeInsets.symmetric(horizontal: Hm.gapXxs),
+    color: HmColors.border,
   );
 }
 

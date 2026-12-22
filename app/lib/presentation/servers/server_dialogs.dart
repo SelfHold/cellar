@@ -11,6 +11,14 @@ import '../../data/rpc/core_client.dart';
 import '../../data/rpc/gen/cellar.pbgrpc.dart' as pb;
 import '../common/hm.dart';
 import '../core/core_cubit.dart';
+import 'discover_dialog.dart';
+
+/// Whether [host] names this computer: localhost, a loopback address or a
+/// unix socket directory.
+bool isLocalHost(String host) {
+  final h = host.trim().toLowerCase();
+  return h == 'localhost' || h.endsWith('.localhost') || h.startsWith('127.') || h == '::1' || h == '[::1]' || h.startsWith('/');
+}
 
 /// Connects to a server, asking the user what the connection needs: to
 /// trust its host key, an SSH key's passphrase. Returns whether it is
@@ -138,6 +146,22 @@ class _ServerFormState extends State<_ServerForm> {
   void initState() {
     super.initState();
     _loadKeys();
+    _host.addListener(_onHost);
+  }
+
+  bool _local = false;
+
+  // A database on this computer needs no SSH server: offer a direct connection.
+  void _onHost() {
+    final l = s.id.isEmpty && isLocalHost(_host.text);
+    if (l != _local) setState(() => _local = l);
+  }
+
+  Future<void> _connectDirect() async {
+    final nav = Navigator.of(context);
+    final host = _host.text.trim();
+    nav.pop();
+    await showConnectionForm(nav.context, connection: pb.Connection(host: host, port: 5432, user: 'postgres'));
   }
 
   Future<void> _loadKeys() async {
@@ -213,6 +237,15 @@ class _ServerFormState extends State<_ServerForm> {
           HmTextField(label: tr('Name', 'Название'), controller: _name, autofocus: s.id.isEmpty, placeholder: 'prod-db-1'),
           HmTextField(label: tr('Folder', 'Папка'), controller: _group, placeholder: 'prod/eu', identifier: true),
         ]),
+        if (_local)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 14),
+            child: HmBanner(
+              tr('A database on this computer needs no SSH server: connect to it directly.', 'Для базы на этом компьютере SSH-сервер не нужен: подключитесь к ней напрямую.'),
+              tone: HmTone.info,
+              action: HmButton(tr('Direct connection…', 'Прямое подключение…'), small: true, icon: Icons.cable, onPressed: _connectDirect),
+            ),
+          ),
         row([
           HmTextField(label: tr('Address', 'Адрес'), controller: _host, required: true, identifier: true, placeholder: 'db.example.com'),
           HmTextField(label: tr('SSH port', 'SSH-порт'), controller: _port, placeholder: '22', keyboard: TextInputType.number, formatters: [FilteringTextInputFormatter.digitsOnly]),

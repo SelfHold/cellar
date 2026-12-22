@@ -80,11 +80,19 @@ class ExplorerView extends StatelessWidget {
               if (rows.isEmpty) {
                 return HmEmptyState(
                   tr(
-                    'Add a server: Cellar connects over SSH and finds the databases running there.',
-                    'Добавьте сервер: Cellar подключится по SSH и найдёт запущенные на нём базы.',
+                    'Add a server: Cellar connects over SSH and finds the databases running there. A database on this computer needs no server: connect to it directly.',
+                    'Добавьте сервер: Cellar подключится по SSH и найдёт запущенные на нём базы. Для базы на этом компьютере сервер не нужен: подключитесь к ней напрямую.',
                   ),
                   icon: Icons.dns_outlined,
-                  action: HmButton(tr('Add server', 'Добавить сервер'), variant: HmVariant.primary, icon: Icons.add, onPressed: () => _newServer(context, '')),
+                  action: Wrap(
+                    alignment: WrapAlignment.center,
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      HmButton(tr('Add server', 'Добавить сервер'), variant: HmVariant.primary, icon: Icons.add, onPressed: () => _newServer(context, '')),
+                      HmButton(tr('Direct connection', 'Прямое подключение'), variant: HmVariant.neutral, icon: Icons.cable, onPressed: () => showConnectionForm(context)),
+                    ],
+                  ),
                 );
               }
               return Column(

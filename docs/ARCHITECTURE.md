@@ -42,6 +42,10 @@ The code relies on these properties; changes that break them will not be merged.
   `cellar` (neither name may change). `store.Merge` is a union by id, newest `updated_ms`
   wins, tombstones, order-independent, so sync never asks the user. Per-device state
   (`shard.json`, the pairing token in the keychain, `device.json`) is never synced.
+- **Direct connections stay on the device.** A connection with no `server_id` lives in
+  `Device.Connections` (`device.json`), never in the document: `localhost` means another
+  machine on another device. `store.Merge` drops a direct connection under a tombstone (one
+  written by a version before 0.5), and `store.Open` moves such old ones to `device.json`.
 - **Shared servers and keys.** With Shard's `servers` scope, new servers go to the shared
   list; servers of Cellar's own stay until the user moves them (which re-keys their
   connections). Cellar's keys in `Server.extra` start with `cellar.`; other apps' keys are

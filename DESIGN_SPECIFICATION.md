@@ -9,9 +9,9 @@ here, not in the manifest.
 
 Cellar is the **workspace** layout of the manifest (§ 4.2), not a page app:
 
-- Header: the logo, then the explorer's actions (New server, New direct connection, Reload) and
-  Settings as header icon buttons, then (desktops) a divider and the window buttons. There is no
-  sign-in, so there are no nav links and no identity anchors. Phones get the same header at
+- Header groups (manifest § 5.1): actions (the explorer's New server, New direct connection,
+  Reload) | settings (one icon button) | (desktops) window buttons. A workspace has no screen
+  buttons, and there is no sign-in, so no identity anchors. Phones get the same header at
   56 px. The explorer's own title row holds only its title.
 - Explorer (server / database tree) on the left, a splitter, then the tab area.
 - Explorer width: 200–700 px, saved as `explorerWidth` in the app settings when a drag ends.

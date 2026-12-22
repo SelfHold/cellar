@@ -7,6 +7,7 @@ import (
 	"encoding/pem"
 	"fmt"
 	"net"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -313,14 +314,21 @@ func TestShardShared(t *testing.T) {
 		t.Fatalf("an RDP server reached Cellar: %+v", l.Servers)
 	}
 
-	// Connections edited on both devices merge.
-	b.SaveConnection(ctx, &pb.Connection{Name: "from phone", Host: "10.0.0.5", User: "ro"})
-	a.SaveConnection(ctx, &pb.Connection{Name: "from laptop", Host: "10.0.0.6", User: "ro"})
+	// Connections edited on both devices merge; a direct one stays on its
+	// device.
+	if _, err := a.SaveConnection(ctx, &pb.Connection{Name: "local", Host: "localhost", User: "postgres"}); err != nil {
+		t.Fatal(err)
+	}
+	b.SaveConnection(ctx, &pb.Connection{Name: "from phone", ServerId: renamed.Id, Host: "10.0.0.5", User: "ro"})
+	a.SaveConnection(ctx, &pb.Connection{Name: "from laptop", ServerId: renamed.Id, Host: "10.0.0.6", User: "ro"})
 	waitFor(t, "merged connections", func() bool {
 		ca, _ := a.ListConnections(ctx, &pb.Empty{})
 		cb, _ := b.ListConnections(ctx, &pb.Empty{})
-		return len(ca.Connections) == 3 && len(cb.Connections) == 3
+		return len(ca.Connections) == 4 && len(cb.Connections) == 3
 	})
+	if cb, _ := b.ListConnections(ctx, &pb.Empty{}); slices.ContainsFunc(cb.Connections, func(c *pb.Connection) bool { return c.Name == "local" }) {
+		t.Fatal("a direct connection reached another device")
+	}
 
 	// Shard stops: the shared list stays readable from the cache,
 	// writes are refused.

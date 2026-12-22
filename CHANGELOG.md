@@ -9,6 +9,22 @@ between minor versions.
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-22
+
+### Added
+
+- **Local databases are easier to reach**: New server offers a direct connection when the
+  address is this computer (localhost, 127.x, ::1), the empty explorer has a Direct connection
+  button next to Add server, and a new direct connection starts with host `localhost`.
+
+### Changed
+
+- **Direct connections stay on this device**: a connection set to "this device (direct)" is
+  kept in `device.json` and no longer synced through Shard. Existing ones move there when the
+  app starts; another device still on 0.4 loses its synced copy at the next sync.
+- **Header buttons in fixed groups**: New server, New direct connection and Reload, then
+  Settings, then the window buttons, with a separator between the groups.
+
 ## [0.4.0] - 2026-12-08
 
 ### Added
@@ -128,7 +144,8 @@ between minor versions.
 - Local files sealed under a key in the OS keychain. English and Russian UI; a phone
   layout below 768 px of width. Linux packages (deb, rpm, Arch).
 
-[Unreleased]: https://github.com/SelfHold/cellar/compare/v0.4.0...HEAD
+[Unreleased]: https://github.com/SelfHold/cellar/compare/v0.5.0...HEAD
+[0.5.0]: https://github.com/SelfHold/cellar/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/SelfHold/cellar/compare/v0.3.1...v0.4.0
 [0.3.1]: https://github.com/SelfHold/cellar/compare/v0.3.0...v0.3.1
 [0.3.0]: https://github.com/SelfHold/cellar/compare/v0.2.0...v0.3.0

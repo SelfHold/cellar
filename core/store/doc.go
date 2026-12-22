@@ -62,7 +62,8 @@ func (s Server) SSHPort() int {
 }
 
 // Connection is a database endpoint: through a server's SSH connection
-// (ServerID) or direct from this device.
+// (ServerID; kept in Doc and synced) or direct from this device (kept in
+// Device, never synced).
 type Connection struct {
 	ID        string   `json:"id"`
 	Name      string   `json:"name"`
@@ -171,6 +172,10 @@ func (d Doc) normalized() Doc {
 // same bytes: per id the newest UpdatedMs wins (ties: the larger
 // encoding); tombstones are united, and a tombstone at or after an item's
 // UpdatedMs removes it (an edit after the removal brings it back).
+//
+// A direct connection (no ServerID) never stays in the document: it is
+// this device's own (Device.Connections), and one written by an older
+// version is dropped under a tombstone so it cannot come back.
 func Merge(docs ...Doc) Doc {
 	servers := map[string]Server{}
 	conns := map[string]Connection{}
@@ -185,6 +190,10 @@ func Merge(docs ...Doc) Doc {
 		}
 		for _, c := range d.Connections {
 			newest = max(newest, c.UpdatedMs)
+			if c.ServerID == "" {
+				dead[c.ID] = max(dead[c.ID], c.UpdatedMs)
+				continue
+			}
 			if cur, ok := conns[c.ID]; !ok || newer(c.UpdatedMs, cur.UpdatedMs, c, cur) {
 				conns[c.ID] = c
 			}

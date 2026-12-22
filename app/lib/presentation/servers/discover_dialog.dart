@@ -123,7 +123,7 @@ Future<pb.Connection?> showConnectionForm(BuildContext context, {pb.Connection? 
   context,
   title: connection == null || connection.id.isEmpty ? tr('New connection', 'Новое подключение') : tr('Connection', 'Подключение'),
   size: HmModalSize.lg,
-  body: (_) => _ConnectionForm(c: connection ?? pb.Connection(port: 5432, user: 'postgres')),
+  body: (_) => _ConnectionForm(c: connection ?? pb.Connection(host: 'localhost', port: 5432, user: 'postgres')),
 );
 
 class _ConnectionForm extends StatefulWidget {
@@ -217,7 +217,9 @@ class _ConnectionFormState extends State<_ConnectionForm> {
           options: servers,
           value: servers.containsKey(c.serverId) ? c.serverId : '',
           onChanged: (v) => setState(() => c.serverId = v),
-          hint: c.serverId.isEmpty ? null : tr('The address is as seen from the server: 127.0.0.1 is the server itself.', 'Адрес — как его видит сервер: 127.0.0.1 — сам сервер.'),
+          hint: c.serverId.isEmpty
+              ? tr('Connects from this device and is kept on it only: not synced through Shard.', 'Подключается с этого устройства и хранится только на нём: через Shard не синхронизируется.')
+              : tr('The address is as seen from the server: 127.0.0.1 is the server itself.', 'Адрес — как его видит сервер: 127.0.0.1 — сам сервер.'),
         ),
         const SizedBox(height: 14),
         pair(

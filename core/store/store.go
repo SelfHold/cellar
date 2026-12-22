@@ -36,6 +36,9 @@ type Device struct {
 	// ServerKeys: a local key chosen for a shared server (whose synced
 	// entry can only name keys of the safe), server id -> local key id.
 	ServerKeys map[string]string `json:"server_keys,omitempty"`
+	// Connections: the direct ones (no ServerID). They reach a database
+	// from this device, so they mean nothing on another one: never synced.
+	Connections []Connection `json:"connections,omitempty"`
 }
 
 // What changed (OnChange).
@@ -76,7 +79,51 @@ func Open(dir string, seal *Sealer) (*Store, error) {
 			return nil, fmt.Errorf("store: %s: %w", DeviceFile, err)
 		}
 	}
+	if err := s.migrateDirect(); err != nil {
+		return nil, err
+	}
 	return s, nil
+}
+
+// migrateDirect moves direct connections that an older version kept in
+// the synced document to the device file. The document keeps tombstones
+// for them, so other devices' copies drop out of the record too (each
+// device moves its own copy the same way when it updates).
+func (s *Store) migrateDirect() error {
+	var moved []Connection
+	for _, c := range s.doc.Connections {
+		if c.ServerID == "" {
+			moved = append(moved, c)
+		}
+	}
+	if len(moved) == 0 {
+		return nil
+	}
+	dev := s.dev
+	dev.Connections = slices.Clone(dev.Connections)
+	for _, c := range moved {
+		if i := slices.IndexFunc(dev.Connections, func(y Connection) bool { return y.ID == c.ID }); i < 0 {
+			dev.Connections = append(dev.Connections, c)
+		} else if c.UpdatedMs > dev.Connections[i].UpdatedMs {
+			dev.Connections[i] = c
+		}
+	}
+	// Device first: a crash in between leaves the copy in both, and the
+	// next start finishes the move.
+	if err := s.writeDevice(dev); err != nil {
+		return err
+	}
+	doc := Merge(s.doc)
+	if err := s.write(DocFile, Encode(doc)); err != nil {
+		return err
+	}
+	s.dev, s.doc = dev, doc
+	return nil
+}
+
+func (s *Store) writeDevice(d Device) error {
+	data, _ := json.MarshalIndent(d, "", "  ")
+	return s.write(DeviceFile, data)
 }
 
 func (s *Store) read(name string) ([]byte, error) {
@@ -149,6 +196,9 @@ func (s *Store) ReplaceIf(old []byte, d Doc) (ok, changed bool, err error) {
 
 // replaceLocked unlocks s.mu.
 func (s *Store) replaceLocked(d Doc) (bool, error) {
+	if slices.ContainsFunc(d.Connections, func(c Connection) bool { return c.ServerID == "" }) {
+		d = Merge(d) // direct connections never enter the document
+	}
 	old := s.doc
 	if bytes.Equal(Encode(d), Encode(old)) {
 		s.mu.Unlock()
@@ -354,7 +404,7 @@ func ValidateServer(x Server) error {
 // Connections returns every connection, sorted by name.
 func (s *Store) Connections() []Connection {
 	s.mu.Lock()
-	out := slices.Clone(s.doc.Connections)
+	out := slices.Concat(s.doc.Connections, s.dev.Connections)
 	s.mu.Unlock()
 	slices.SortFunc(out, func(a, b Connection) int {
 		if c := strings.Compare(strings.ToLower(a.Name), strings.ToLower(b.Name)); c != 0 {
@@ -369,7 +419,7 @@ func (s *Store) Connections() []Connection {
 func (s *Store) Connection(id string) (Connection, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	for _, c := range s.doc.Connections {
+	for _, c := range slices.Concat(s.doc.Connections, s.dev.Connections) {
 		if c.ID == id {
 			return c, nil
 		}
@@ -377,7 +427,9 @@ func (s *Store) Connection(id string) (Connection, error) {
 	return Connection{}, ErrNotFound
 }
 
-// SaveConnection creates (empty id) or replaces a connection.
+// SaveConnection creates (empty id) or replaces a connection. A direct
+// one (no ServerID) is kept in the device file, one through a server in
+// the synced document; a connection switched from one to the other moves.
 func (s *Store) SaveConnection(c Connection) (Connection, error) {
 	if c.Kind == "" {
 		c.Kind = KindPostgres
@@ -385,20 +437,66 @@ func (s *Store) SaveConnection(c Connection) (Connection, error) {
 	if err := ValidateConnection(c); err != nil {
 		return Connection{}, err
 	}
-	err := s.update(ChangedConnections, func(d *Doc) error {
-		if c.ID == "" {
-			c.ID = NewID()
+	if c.ID == "" {
+		c.ID = NewID()
+	}
+	if c.ServerID == "" {
+		if err := s.updateDevice(ChangedConnections, func(d *Device) error {
+			c.UpdatedMs = s.now().UnixMilli()
+			for _, y := range d.Connections {
+				if y.ID == c.ID && y.UpdatedMs >= c.UpdatedMs {
+					c.UpdatedMs = y.UpdatedMs + 1
+				}
+			}
+			d.Connections = append(slices.DeleteFunc(d.Connections, func(y Connection) bool { return y.ID == c.ID }), c)
+			return nil
+		}); err != nil {
+			return Connection{}, err
 		}
+		// It went through a server until now: other devices drop it.
+		if err := s.deleteShared(c.ID); err != nil && !errors.Is(err, ErrNotFound) {
+			return Connection{}, err
+		}
+		return c, nil
+	}
+	err := s.update(ChangedConnections, func(d *Doc) error {
 		c.UpdatedMs = d.stamp(c.ID, s.now())
 		d.Connections = append(slices.DeleteFunc(d.Connections, func(y Connection) bool { return y.ID == c.ID }), c)
 		d.Removed = slices.DeleteFunc(d.Removed, func(r Removed) bool { return r.ID == c.ID })
 		return nil
 	})
-	return c, err
+	if err != nil {
+		return Connection{}, err
+	}
+	if err := s.deleteDirect(c.ID); err != nil && !errors.Is(err, ErrNotFound) {
+		return Connection{}, err
+	}
+	return c, nil
 }
 
-// DeleteConnection removes a connection and leaves a tombstone.
+func (s *Store) deleteDirect(id string) error {
+	s.mu.Lock()
+	found := slices.ContainsFunc(s.dev.Connections, func(y Connection) bool { return y.ID == id })
+	s.mu.Unlock()
+	if !found {
+		return ErrNotFound
+	}
+	return s.updateDevice(ChangedConnections, func(d *Device) error {
+		d.Connections = slices.DeleteFunc(d.Connections, func(y Connection) bool { return y.ID == id })
+		return nil
+	})
+}
+
+// DeleteConnection removes a connection: a direct one from the device
+// file, one through a server from the document, leaving a tombstone.
 func (s *Store) DeleteConnection(id string) error {
+	if err := s.deleteDirect(id); !errors.Is(err, ErrNotFound) {
+		return err
+	}
+	return s.deleteShared(id)
+}
+
+func (s *Store) deleteShared(id string) error {
 	return s.update(ChangedConnections, func(d *Doc) error {
 		n := len(d.Connections)
 		at := d.stamp(id, s.now())
@@ -457,9 +555,9 @@ func (s *Store) LocalKey(id string) (LocalKey, error) {
 	return LocalKey{}, ErrNotFound
 }
 
-func (s *Store) updateDevice(fn func(d *Device) error) error {
+func (s *Store) updateDevice(what string, fn func(d *Device) error) error {
 	s.mu.Lock()
-	d := Device{LocalKeys: slices.Clone(s.dev.LocalKeys), ServerKeys: map[string]string{}}
+	d := Device{LocalKeys: slices.Clone(s.dev.LocalKeys), ServerKeys: map[string]string{}, Connections: slices.Clone(s.dev.Connections)}
 	for k, v := range s.dev.ServerKeys {
 		d.ServerKeys[k] = v
 	}
@@ -470,14 +568,13 @@ func (s *Store) updateDevice(fn func(d *Device) error) error {
 	if len(d.ServerKeys) == 0 {
 		d.ServerKeys = nil
 	}
-	data, _ := json.MarshalIndent(d, "", "  ")
-	if err := s.write(DeviceFile, data); err != nil {
+	if err := s.writeDevice(d); err != nil {
 		s.mu.Unlock()
 		return err
 	}
 	s.dev = d
 	s.mu.Unlock()
-	s.changed(ChangedKeys)
+	s.changed(what)
 	return nil
 }
 
@@ -492,7 +589,7 @@ func (s *Store) SaveLocalKey(k LocalKey) (LocalKey, error) {
 	if k.CreatedMs == 0 {
 		k.CreatedMs = s.now().UnixMilli()
 	}
-	err := s.updateDevice(func(d *Device) error {
+	err := s.updateDevice(ChangedKeys, func(d *Device) error {
 		d.LocalKeys = append(slices.DeleteFunc(d.LocalKeys, func(x LocalKey) bool { return x.ID == k.ID }), k)
 		return nil
 	})
@@ -502,7 +599,7 @@ func (s *Store) SaveLocalKey(k LocalKey) (LocalKey, error) {
 // DeleteLocalKey forgets a key of this device.
 func (s *Store) DeleteLocalKey(id string) error {
 	id = strings.TrimPrefix(id, LocalKeyPrefix)
-	return s.updateDevice(func(d *Device) error {
+	return s.updateDevice(ChangedKeys, func(d *Device) error {
 		n := len(d.LocalKeys)
 		d.LocalKeys = slices.DeleteFunc(d.LocalKeys, func(x LocalKey) bool { return x.ID == id })
 		if len(d.LocalKeys) == n {
@@ -530,7 +627,7 @@ func (s *Store) SetServerKey(serverID, keyID string) error {
 	if s.ServerKey(serverID) == keyID {
 		return nil
 	}
-	return s.updateDevice(func(d *Device) error {
+	return s.updateDevice(ChangedKeys, func(d *Device) error {
 		if keyID == "" {
 			delete(d.ServerKeys, serverID)
 		} else {

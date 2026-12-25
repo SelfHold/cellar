@@ -9,6 +9,13 @@ between minor versions.
 
 ## [Unreleased]
 
+## [0.5.1] - 2026-12-25
+
+### Fixed
+
+- Tables: the actions column is as wide as the row with the most buttons, so a row with more
+  than four no longer has its last buttons cut off.
+
 ## [0.5.0] - 2026-12-22
 
 ### Added
@@ -144,7 +151,8 @@ between minor versions.
 - Local files sealed under a key in the OS keychain. English and Russian UI; a phone
   layout below 768 px of width. Linux packages (deb, rpm, Arch).
 
-[Unreleased]: https://github.com/SelfHold/cellar/compare/v0.5.0...HEAD
+[Unreleased]: https://github.com/SelfHold/cellar/compare/v0.5.1...HEAD
+[0.5.1]: https://github.com/SelfHold/cellar/compare/v0.5.0...v0.5.1
 [0.5.0]: https://github.com/SelfHold/cellar/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/SelfHold/cellar/compare/v0.3.1...v0.4.0
 [0.3.1]: https://github.com/SelfHold/cellar/compare/v0.3.0...v0.3.1
